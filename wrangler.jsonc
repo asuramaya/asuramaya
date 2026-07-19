@@ -1,0 +1,23 @@
+{
+  // asuramaya.com — static site (public/) + the Mayasabha pulse API, one
+  // Worker, one deploy. Replaces GitHub Pages as the live origin.
+  "name": "asuramaya",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-07-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "none",
+    "html_handling": "none"
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "PULSE", "class_name": "MayasabhaPulse" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["MayasabhaPulse"] }
+  ]
+  // Custom domain route (asuramaya.com) added separately, only after the
+  // workers.dev deploy is verified — see CONTRIBUTING.md.
+}

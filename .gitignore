@@ -9,3 +9,6 @@
 # Local render scratch
 _resume_*.pdf
 _resume_*.png
+
+# wrangler local build/dev cache
+.wrangler/

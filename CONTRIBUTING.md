@@ -2,9 +2,15 @@
 
 This single repo is **both**:
 - the **GitHub profile README** (`README.md`, renders on github.com/asuramaya), and
-- the source for **asuramaya.com** (`index.html`, served by GitHub Pages — `CNAME` points the domain here).
+- the source for **asuramaya.com** — a Cloudflare Worker (`worker/index.js`), not GitHub Pages. Static files live in `public/` (Workers Assets); the same Worker also serves a tiny live-visitor-count API under `/api/*`.
 
-It's a static site: no build step, no dependencies. Edit, commit to `main`, and Pages redeploys in ~1–2 minutes.
+No build step, no dependencies. Edit, then ship it yourself:
+
+```bash
+wrangler deploy
+```
+
+That's the whole deploy — there's no CI push-to-deploy yet. GitHub Pages for this repo is deliberately **off** (it can't serve `public/`'s layout anyway); `git push` updates the source of truth but does **not** touch the live site.
 
 ---
 
@@ -18,7 +24,7 @@ asuramaya.com has **three** sections now, each with a different job:
 
 ### Work — embedded live apps, not screenshots
 
-`LIVE_APPS` in `index.html`'s script is an ordered array of `{ key, label, url }`.
+`LIVE_APPS` in `public/index.html`'s script is an ordered array of `{ key, label, url }`.
 The first app's `url` is also the iframe's `src` in the HTML directly (with
 `loading="lazy"`) — that's native browser behavior, not custom JS: the app
 loads once you actually scroll to it, "just there," no polling or
@@ -65,7 +71,7 @@ Keep it to a single sentence; lead with the concrete capability.
 
 ---
 
-## Where the site logic lives (`index.html`)
+## Where the site logic lives (`public/index.html`)
 
 All inside the inline `<script>` IIFE near the bottom:
 
@@ -74,18 +80,34 @@ All inside the inline `<script>` IIFE near the bottom:
 - `cardHtml(m)` / `buildCards(repos)` — render the carousel's cards purely from repo metadata.
 - `render(repos, items)` — builds cards, then inits the pixel-media effect and the carousel (must run **after** cards exist), then renders the ticker.
 - `load()` — cache-first (30 min), serves a stale cache on API failure, and falls back to a "Projects on GitHub" card if there's no data at all (GitHub's unauthenticated limit is 60 req/hr per IP — this now costs ~1 call per repo for the ticker, so it scales with total repo count).
+- `initMayasabhaPulse()` — the live visitor count in Work (see below).
 
 **If you change the cached data shape, bump `STORAGE_KEY`** (e.g. `-v7` → `-v8`) so visitors don't read an incompatible cache.
+
+## The live-visitor count (`worker/index.js`)
+
+A small Durable Object (`MayasabhaPulse`) tracks how many tabs are currently
+open on the site — each open tab POSTs `/api/heartbeat` with a random per-tab
+id every 20s; a tab that's gone quiet for 45s ages out. `GET /api/count`
+reads it without recording a beat. Same origin as the site (no CORS to
+manage), no cookies, no data beyond an ephemeral random id. If you ever move
+this off a single shared DO instance (`getByName('mayasabha')`), re-read the
+Durable Objects skill first — the current shape is deliberate (one hall, one
+counter), not an oversight.
 
 ## Verifying changes
 
 ```bash
 # extract the inline script and syntax-check it
 python3 - <<'PY'
-import re; html=open("index.html").read()
+import re; html=open("public/index.html").read()
 open("/tmp/site.js","w").write(re.search(r"<script>\s*(\(function\(\).*?)</script>", html, re.S).group(1))
 PY
 node --check /tmp/site.js
+node --check worker/index.js
+
+# validate the Worker config + bindings without deploying anything
+wrangler deploy --dry-run
 ```
 
-Then open `index.html` in a browser (or wait for the Pages deploy) and confirm the carousel populates and the activity feed loads.
+Then `wrangler deploy` and check the live site — there's no staging environment yet.

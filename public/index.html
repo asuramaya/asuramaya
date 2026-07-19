@@ -9,7 +9,12 @@
   <meta property="og:description" content="Enterprise IT and infrastructure operator in Houston: identity, security, endpoints, Microsoft 365, and automation tooling built on top of the operations work." />
   <meta property="og:url" content="https://asuramaya.com/" />
   <meta property="og:type" content="website" />
-  <meta name="twitter:card" content="summary" />
+  <meta property="og:image" content="https://asuramaya.com/assets/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="asuramaya. — architect of illusions. Real, running software embedded live in the page, not screenshots." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://asuramaya.com/assets/og-image.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
@@ -83,7 +88,8 @@
     }
     .hero .lede { font-size: clamp(1.08rem, 2vw, 1.24rem); color: var(--fg-dim); max-width: 60ch; margin-bottom: 1.6em; }
     .hero .lede strong { color: var(--fg); font-weight: 600; }
-    .meta { display: flex; flex-wrap: wrap; gap: 22px; font-family: var(--mono); font-size: 0.84rem; color: var(--fg-mute); }
+    .meta { display: flex; flex-wrap: wrap; gap: 22px; font-family: var(--mono); font-size: 0.84rem; color: var(--fg-mute); margin-bottom: 1.4em; }
+    .meta:empty { display: none; }
     .meta span::before { content: "·  "; color: var(--line-2); }
     .meta span:first-child::before { content: ""; }
     .meta a { color: var(--fg-dim); }
@@ -99,7 +105,7 @@
     section h2 .count { font-family: var(--mono); color: var(--fg-mute); font-size: 0.78rem; letter-spacing: 0.05em; text-transform: lowercase; }
 
     /* Cards (carousel: one-at-a-time hero) */
-    .carousel { display: grid; gap: 18px; }
+    .carousel { display: grid; gap: 28px; }
     .carousel-viewport {
       overflow: hidden;
       border-radius: 16px;
@@ -113,7 +119,11 @@
       align-items: flex-start;   /* let each slide size to its own content; no shared-height void */
       transition: transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1);
       will-change: transform;
+      touch-action: pan-y;   /* let the page still scroll vertically; JS owns horizontal drag */
+      cursor: grab;
+      user-select: none;
     }
+    .carousel-track:active { cursor: grabbing; }
     .carousel-track > .card { flex: 0 0 100%; min-width: 0; }
 
     .carousel-controls {
@@ -154,6 +164,10 @@
       .carousel-arrow { width: 32px; height: 32px; }
       .carousel-counter { min-width: 44px; font-size: 0.74rem; }
       .carousel-controls { gap: 10px; }
+      /* Dot-per-repo doesn't scale to a growing, uncapped list on a narrow
+         screen — it wraps and orphans a dot onto its own line. The counter
+         + arrows already fully cover navigation, so just hide the dots. */
+      .carousel-dots { display: none; }
       .carousel-viewport { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
     }
 
@@ -414,6 +428,9 @@
       }
     }
 
+    .mayasabha-souls { font-family: var(--mono); font-size: 0.8rem; color: var(--accent); margin-bottom: 18px; }
+    .mayasabha-souls[hidden] { display: none; }
+
     /* Live app embed (Work) */
     .live-app { display: grid; gap: 14px; }
     .live-app-tabs[hidden] { display: none; }
@@ -429,11 +446,33 @@
       border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
       background: var(--bg-2); height: min(78vh, 720px);
     }
-    .live-app-iframe { width: 100%; height: 100%; border: 0; display: block; }
+    /* The embedded page is cross-origin — we can't restyle its own scrollbar,
+       so its native one renders inside our box, stacked next to asuramaya's
+       own page scrollbar ("double scrollbar"). Overscan the iframe by the
+       width of a native scrollbar (~20px) and let the wrap's overflow:hidden
+       clip that strip — the content still renders and still scrolls via
+       wheel/trackpad/touch, only the redundant scrollbar affordance is gone. */
+    .live-app-iframe { width: calc(100% + 20px); height: 100%; border: 0; display: block; }
     .live-app-foot { font-size: 0.84rem; color: var(--fg-mute); }
     .live-app-foot a { color: var(--fg-dim); }
     @media (max-width: 700px) {
       .live-app-frame-wrap { height: 70vh; }
+    }
+
+    /* Mayasabha easter egg: the crystal floor rippling like water */
+    main.rippling { filter: url(#mayasabha-ripple); }
+    #mayasabha-dot { cursor: pointer; }
+    .mayasabha-toast {
+      position: fixed; left: 50%; bottom: 32px; transform: translate(-50%, 12px);
+      font-family: var(--mono); font-size: 0.86rem; color: var(--fg-dim);
+      background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px;
+      padding: 10px 18px; opacity: 0; pointer-events: none;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      z-index: 50; max-width: 90vw; text-align: center;
+    }
+    .mayasabha-toast.show { opacity: 1; transform: translate(-50%, 0); }
+    @media (prefers-reduced-motion: reduce) {
+      main.rippling { filter: none; }
     }
 
     /* Live activity */
@@ -591,10 +630,20 @@
 </head>
 <body>
 
+<!-- The Mayasabha's trick, run on the page itself: crystal that ripples like
+     water. Click the dot in the wordmark. See mayasabha-easter-egg below. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="mayasabha-ripple" x="-20%" y="-20%" width="140%" height="140%">
+    <feTurbulence id="mayasabha-noise" type="fractalNoise" numOctaves="2" seed="7" baseFrequency="0.005" result="noise" />
+    <feDisplacementMap id="mayasabha-disp" in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G" />
+  </filter>
+</svg>
+<div class="mayasabha-toast" id="mayasabha-toast" aria-live="polite"></div>
+
 <header class="topbar">
   <div class="wrap">
     <div class="brand-group">
-      <a class="brand" href="#top">asuramaya<span class="dot">.</span></a>
+      <a class="brand" href="#top" id="brand-link">asuramaya<span class="dot" id="mayasabha-dot" title="the floor is not always what it looks like">.</span></a>
       <span class="brand-tag">architect of illusions</span>
     </div>
     <nav>
@@ -613,6 +662,7 @@
   <div class="wrap">
     <h1>asuramaya<span class="accent">.</span></h1>
     <p class="name-line"><strong>Hector Chavez</strong><span class="sep">·</span><span class="role">IT &amp; infrastructure lead</span><span class="sep">·</span><span class="role">bilingual EN/ES</span></p>
+    <p class="meta" id="hero-stat"></p>
     <p class="lede">
       I ran IT for a construction holding group managing over <strong>$3 billion in active real estate
       development</strong>. Seven operating companies, three offices, me. Identity, security, endpoints,
@@ -635,6 +685,7 @@
 <section id="work">
   <div class="wrap">
     <h2>Work</h2>
+    <p class="mayasabha-souls" id="mayasabha-souls" hidden></p>
     <div class="live-app" id="live-app">
       <div class="live-app-tabs" id="live-app-tabs" role="tablist" hidden></div>
       <div class="live-app-frame-wrap">
@@ -901,6 +952,20 @@
       + '</a>';
   }
 
+  // "N shipping projects · last push Xh ago" — real numbers already computed
+  // for the carousel/feed, just surfaced where a visitor actually sees it
+  // first instead of buried at the bottom of the page.
+  function renderHeroStat(repos, items) {
+    var el = document.getElementById('hero-stat');
+    if (!el) return;
+    var count = repos ? repos.length : 0;
+    var real = (items || []).filter(function(it) { return !isNoise(it.message); });
+    var parts = [];
+    if (count) parts.push('<span>' + count + ' shipping projects</span>');
+    if (real.length) parts.push('<span>last push ' + escape(relTime(real[0].date)) + '</span>');
+    el.innerHTML = parts.join('');
+  }
+
   // Build cards from repo data, then (re)initialise media + carousel against
   // the freshly-rendered cards. Called once per load (cache or network).
   function render(repos, items) {
@@ -908,6 +973,7 @@
     initProjectMedia();
     initCarousel();
     renderFeed(items || []);
+    renderHeroStat(repos, items);
   }
 
   function readCache(ignoreTtl) {
@@ -1166,6 +1232,49 @@
       if (t && t.tagName === 'BUTTON' && t.dataset.i) go(parseInt(t.dataset.i, 10));
     });
 
+    // Drag/swipe: Pointer Events unify mouse + touch + pen, so this is the
+    // whole implementation. Adjacent cards need no extra markup — they're
+    // already laid out in the flex row, just off-screen behind
+    // overflow:hidden, so following the pointer with a plain pixel offset
+    // makes them slide into view for free.
+    var dragging = false, dragStartX = 0, dragDeltaX = 0, dragMoved = false, viewportWidth = 0;
+
+    function onPointerDown(e) {
+      if (e.button !== undefined && e.button !== 0) return;   // primary button/touch only
+      dragging = true; dragMoved = false; dragDeltaX = 0;
+      dragStartX = e.clientX;
+      viewportWidth = viewport.clientWidth || track.clientWidth || 1;
+      track.style.transition = 'none';
+      stopAuto();
+      try { track.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    function onPointerMove(e) {
+      if (!dragging) return;
+      dragDeltaX = e.clientX - dragStartX;
+      if (Math.abs(dragDeltaX) > 4) dragMoved = true;
+      track.style.transform = 'translateX(' + (-idx * viewportWidth + dragDeltaX) + 'px)';
+    }
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false;
+      track.style.transition = '';
+      var threshold = Math.max(40, viewportWidth * 0.18);
+      if (dragDeltaX > threshold) prevSlide();
+      else if (dragDeltaX < -threshold) nextSlide();
+      else go(idx);   // snap back to where it started
+      dragDeltaX = 0;
+    }
+
+    track.addEventListener('pointerdown', onPointerDown);
+    track.addEventListener('pointermove', onPointerMove);
+    track.addEventListener('pointerup', endDrag);
+    track.addEventListener('pointercancel', endDrag);
+    // A card is a link (to its GitHub repo) — a swipe shouldn't also follow
+    // it. Only suppress the click when a real drag happened.
+    track.addEventListener('click', function(e) {
+      if (dragMoved) { e.preventDefault(); e.stopPropagation(); dragMoved = false; }
+    }, true);
+
     // Keyboard navigation when carousel is in view
     document.addEventListener('keydown', function(e) {
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
@@ -1354,36 +1463,147 @@
   // localhost-only desktop/companion app) and a tab appears automatically.
   var LIVE_APPS = [
     { key: 'hector-vector', label: 'hector-vector', url: 'https://hector-vector.com' },
-    { key: 'heinrich', label: 'heinrich', url: 'https://hcirnieh.com/observatory/' }
+    { key: 'heinrich', label: 'heinrich', url: 'https://hcirnieh.com/observatory/' },
+    { key: 'handlingtheloop', label: 'handlingtheloop', url: 'https://handlingtheloop.com' },
+    { key: 'cultural-infrastructure', label: 'cultural-infrastructure', url: 'https://app.cultural-infrastructure.com/' },
+    { key: 'monsterhouse', label: 'monsterhouse', url: 'https://monsterhouse.live/' },
+    { key: 'decepticons', label: 'decepticons', url: 'https://decepticons.win/' },
+    { key: 'chronohorn', label: 'chronohorn', url: 'https://chronohorn.com/' }
+    // handlingtheloop, cultural-infrastructure, and monsterhouse still block
+    // framing as of 2026-07-17 (X-Frame-Options DENY / SAMEORIGIN) — added
+    // ahead of their own fixes landing, per the operator: expected to
+    // resolve soon, not a bug here. decepticons.win + chronohorn.com checked
+    // clean the same day.
   ];
 
   function initLiveApps() {
-    if (LIVE_APPS.length < 2) return;   // one app: the static tab-less embed is enough
     var tabsBox = document.getElementById('live-app-tabs');
     var frame = document.getElementById('live-app-frame');
     var link = document.getElementById('live-app-link');
-    if (!tabsBox || !frame) return;
+    var section = document.getElementById('work');
 
-    tabsBox.hidden = false;
-    tabsBox.innerHTML = LIVE_APPS.map(function(app, i) {
-      return '<button type="button" class="live-app-tab" role="tab" data-key="' + escape(app.key) + '" aria-selected="' + (i === 0 ? 'true' : 'false') + '">' + escape(app.label) + '</button>';
-    }).join('');
-
-    tabsBox.addEventListener('click', function(e) {
-      var btn = e.target.closest('button[data-key]');
-      if (!btn) return;
-      var app = LIVE_APPS.filter(function(a) { return a.key === btn.dataset.key; })[0];
-      if (!app) return;
-      frame.src = app.url;   // explicit click: load now, laziness already spent
+    // Shared by tab-clicks and the deep-link below, so both stay in sync —
+    // one selection path, not two copies of the same logic.
+    function selectApp(app, opts) {
+      if (!frame) return;
+      frame.src = app.url;
       frame.title = app.label + ' — live';
       if (link) { link.href = app.url; link.textContent = 'open ' + app.url.replace(/^https?:\/\//, '') + ' directly'; }
-      Array.prototype.forEach.call(tabsBox.querySelectorAll('button'), function(b) {
-        b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+      if (tabsBox) {
+        Array.prototype.forEach.call(tabsBox.querySelectorAll('button'), function(b) {
+          b.setAttribute('aria-selected', b.dataset.key === app.key ? 'true' : 'false');
+        });
+      }
+      if (!(opts && opts.silent)) history.replaceState(null, '', '#work=' + app.key);
+    }
+
+    if (LIVE_APPS.length > 1 && tabsBox) {
+      tabsBox.hidden = false;
+      tabsBox.innerHTML = LIVE_APPS.map(function(app, i) {
+        return '<button type="button" class="live-app-tab" role="tab" data-key="' + escape(app.key) + '" aria-selected="' + (i === 0 ? 'true' : 'false') + '">' + escape(app.label) + '</button>';
+      }).join('');
+
+      tabsBox.addEventListener('click', function(e) {
+        var btn = e.target.closest('button[data-key]');
+        if (!btn) return;
+        var app = LIVE_APPS.filter(function(a) { return a.key === btn.dataset.key; })[0];
+        if (app) selectApp(app);
       });
+    }
+
+    // Deep link: asuramaya.com/#work=heinrich jumps straight to that app,
+    // pre-selected and scrolled into view — for sharing the exact moment
+    // instead of "scroll down and hope they notice the tabs."
+    var m = /^#work=([\w-]+)$/.exec(location.hash);
+    if (m) {
+      var target = LIVE_APPS.filter(function(a) { return a.key === m[1]; })[0];
+      if (target) {
+        selectApp(target, { silent: true });
+        if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  }
+
+  // The Mayasabha's trick run on the page itself: click the wordmark's dot
+  // and the floor ripples like water for a moment, same as the myth — solid
+  // ground that isn't, or water that looks solid, depending which way you
+  // came at it. Cycles through a few lines on repeat clicks.
+  var MAYASABHA_LINES = [
+    'solid ground. or was it?',
+    'the crystal remembers water.',
+    "maya's floor doesn't lie — you just haven't learned to read it yet."
+  ];
+  function initMayasabhaEgg() {
+    var dot = document.getElementById('mayasabha-dot');
+    var main = document.querySelector('main');
+    var toast = document.getElementById('mayasabha-toast');
+    var disp = document.getElementById('mayasabha-disp');
+    if (!dot || !main || !toast || !disp) return;
+
+    var clicks = 0, rippling = false, toastTimer = null;
+
+    function animateRipple() {
+      var start = null, duration = 1300, peak = 30;
+      function step(ts) {
+        if (start === null) start = ts;
+        var t = (ts - start) / duration;
+        if (t >= 1) { disp.setAttribute('scale', '0'); return; }
+        // up over the first half, back down over the second — a single pulse
+        var s = peak * Math.sin(Math.PI * t);
+        disp.setAttribute('scale', String(s));
+        requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    dot.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (rippling) return;
+      rippling = true;
+      main.classList.add('rippling');
+      animateRipple();
+      setTimeout(function() { main.classList.remove('rippling'); rippling = false; }, 1300);
+
+      var line = MAYASABHA_LINES[clicks % MAYASABHA_LINES.length];
+      clicks++;
+      toast.textContent = line;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function() { toast.classList.remove('show'); }, 2400);
     });
   }
 
-  function start() { load(); syncResume(); initLiveApps(); }   // load() builds cards; syncResume() fills Experience
+  // Live presence count from the pulse Worker. One random per-tab id, a
+  // heartbeat every 20s (well inside the Worker's 45s presence window),
+  // same-origin (no CORS).
+  function initMayasabhaPulse() {
+    var el = document.getElementById('mayasabha-souls');
+    if (!el || typeof crypto === 'undefined' || !crypto.randomUUID) return;
+    var sessionId = crypto.randomUUID();
+
+    function render(souls) {
+      if (!souls) return;
+      el.textContent = souls + (souls === 1 ? ' person' : ' people') + ' here right now';
+      el.hidden = false;
+    }
+
+    function beat() {
+      fetch('/api/heartbeat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: sessionId })
+      })
+        .then(function(r) { return r.ok ? r.json() : null; })
+        .then(function(d) { if (d) render(d.souls); })
+        .catch(function() {});   // decorative — fail silent, keep the last-known count
+    }
+
+    beat();
+    setInterval(beat, 20000);
+  }
+
+  function start() { load(); syncResume(); initLiveApps(); initMayasabhaEgg(); initMayasabhaPulse(); }   // load() builds cards; syncResume() fills Experience
   if (document.readyState !== 'loading') start();
   else document.addEventListener('DOMContentLoaded', start);
 })();
