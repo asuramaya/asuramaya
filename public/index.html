@@ -443,6 +443,7 @@
     .live-app-tab:hover { border-color: var(--accent); color: var(--fg); }
     .live-app-tab[aria-selected="true"] { border-color: var(--accent); color: var(--accent); }
     .live-app-frame-wrap {
+      position: relative;
       border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
       background: var(--bg-2); height: min(78vh, 720px);
     }
@@ -457,6 +458,62 @@
     .live-app-foot a { color: var(--fg-dim); }
     @media (max-width: 700px) {
       .live-app-frame-wrap { height: 70vh; }
+    }
+
+    /* Expand affordance: restrained, low-contrast until you actually reach for it —
+       the small embed should read as calm, not chrome-heavy. */
+    .live-app-expand {
+      position: absolute; top: 12px; right: 12px; z-index: 2;
+      width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+      border: 1px solid var(--line-2); border-radius: 8px;
+      background: rgba(20, 20, 25, 0.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      color: var(--fg-dim); cursor: pointer; opacity: 0.55;
+      transition: opacity 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+    .live-app-expand:hover, .live-app-expand:focus-visible { opacity: 1; border-color: var(--accent); color: var(--accent); }
+    .live-app-expand svg { width: 16px; height: 16px; }
+
+    /* Immersive modal: a scale+fade morph out of the small embed, not a hard-cut
+       lightbox. Backdrop blur dims the page instead of replacing it. */
+    .live-app-modal {
+      position: fixed; inset: 0; z-index: 200;
+      display: flex; align-items: center; justify-content: center; padding: 4vh 4vw;
+    }
+    .live-app-modal[hidden] { display: none; }
+    .live-app-modal-backdrop {
+      position: absolute; inset: 0; background: rgba(6, 6, 8, 0.72);
+      backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+      opacity: 0; transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .live-app-modal-body {
+      position: relative; width: min(94vw, 1440px); height: min(90vh, 920px);
+      border-radius: 18px; overflow: hidden; background: var(--bg-2);
+      border: 1px solid var(--line-2); box-shadow: 0 40px 100px rgba(0, 0, 0, 0.55);
+      opacity: 0; transform: scale(0.94);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+    }
+    .live-app-modal.is-open .live-app-modal-backdrop { opacity: 1; }
+    .live-app-modal.is-open .live-app-modal-body { opacity: 1; transform: scale(1); }
+    /* The SAME iframe reparents in here on expand (not a second copy — a room-based
+       embed like handlingtheloop would otherwise show two simultaneous "peers" of
+       itself). .live-app-iframe already sizes it 100%/100%+scrollbar-overscan. */
+    .live-app-modal-controls { position: absolute; top: 14px; right: 14px; z-index: 2; display: flex; gap: 8px; }
+    .live-app-modal-btn {
+      width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+      border: 1px solid var(--line-2); border-radius: 8px;
+      background: rgba(20, 20, 25, 0.65); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      color: var(--fg-dim); cursor: pointer; opacity: 0.7;
+      transition: opacity 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+    .live-app-modal-btn:hover, .live-app-modal-btn:focus-visible { opacity: 1; border-color: var(--accent); color: var(--accent); }
+    .live-app-modal-btn svg { width: 16px; height: 16px; }
+    @media (prefers-reduced-motion: reduce) {
+      .live-app-modal-backdrop, .live-app-modal-body { transition: opacity 0.25s ease !important; }
+      .live-app-modal.is-open .live-app-modal-body { transform: none !important; }
+    }
+    @media (max-width: 700px) {
+      .live-app-modal { padding: 0; }
+      .live-app-modal-body { width: 100vw; height: 100dvh; border-radius: 0; }
     }
 
     /* Mayasabha easter egg: the crystal floor rippling like water */
@@ -689,7 +746,10 @@
     <div class="live-app" id="live-app">
       <div class="live-app-tabs" id="live-app-tabs" role="tablist" hidden></div>
       <div class="live-app-frame-wrap">
-        <iframe id="live-app-frame" class="live-app-iframe" title="hector-vector — live" loading="lazy" src="https://hector-vector.com"></iframe>
+        <iframe id="live-app-frame" class="live-app-iframe" title="hector-vector — live" loading="lazy" allowfullscreen src="https://hector-vector.com"></iframe>
+        <button type="button" class="live-app-expand" id="live-app-expand" aria-label="Expand" title="Expand">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5a2 2 0 0 0-2 2v4M15 3h4a2 2 0 0 1 2 2v4M21 15v4a2 2 0 0 1-2 2h-4M3 15v4a2 2 0 0 0 2 2h4"/></svg>
+        </button>
       </div>
       <p class="live-app-foot">→ <a id="live-app-link" href="https://hector-vector.com" target="_blank" rel="noopener">open hector-vector.com directly</a></p>
     </div>
@@ -803,6 +863,20 @@
     </div>
   </div>
 </footer>
+
+<div class="live-app-modal" id="live-app-modal" hidden>
+  <div class="live-app-modal-backdrop" id="live-app-modal-backdrop"></div>
+  <div class="live-app-modal-body" id="live-app-modal-body" role="dialog" aria-modal="true" aria-label="Expanded live app">
+    <div class="live-app-modal-controls">
+      <button type="button" class="live-app-modal-btn" id="live-app-modal-fullscreen" aria-label="Fullscreen" title="Fullscreen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m11-5v3a2 2 0 0 1-2 2h-3"/></svg>
+      </button>
+      <button type="button" class="live-app-modal-btn" id="live-app-modal-close" aria-label="Close" title="Close (Esc)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
 
 <script>
 (function() {
@@ -1465,15 +1539,14 @@
     { key: 'hector-vector', label: 'hector-vector', url: 'https://hector-vector.com' },
     { key: 'heinrich', label: 'heinrich', url: 'https://hcirnieh.com/observatory/' },
     { key: 'handlingtheloop', label: 'handlingtheloop', url: 'https://handlingtheloop.com' },
-    { key: 'cultural-infrastructure', label: 'cultural-infrastructure', url: 'https://app.cultural-infrastructure.com/' },
+    // cultural-infrastructure pulled 2026-07-19 (frame-ancestors/X-Frame-Options still
+    // blocking as of that date) — re-add once it stops refusing to be framed.
     { key: 'monsterhouse', label: 'monsterhouse', url: 'https://monsterhouse.live/' },
     { key: 'decepticons', label: 'decepticons', url: 'https://decepticons.win/' },
     { key: 'chronohorn', label: 'chronohorn', url: 'https://chronohorn.com/' }
-    // handlingtheloop, cultural-infrastructure, and monsterhouse still block
-    // framing as of 2026-07-17 (X-Frame-Options DENY / SAMEORIGIN) — added
-    // ahead of their own fixes landing, per the operator: expected to
-    // resolve soon, not a bug here. decepticons.win + chronohorn.com checked
-    // clean the same day.
+    // monsterhouse still blocks framing (X-Frame-Options) as of 2026-07-19 — asked
+    // Jenny to add asuramaya.com to its allowed frame-ancestors. handlingtheloop's
+    // own block cleared since 07-17; decepticons.win + chronohorn.com checked clean.
   ];
 
   function initLiveApps() {
@@ -1522,6 +1595,63 @@
         if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     }
+
+    // Immersive expand: the SAME iframe grows into a large centered modal (scale+fade,
+    // not a hard-cut lightbox) instead of a second copy running alongside the small one
+    // — a room-based embed (handlingtheloop) would otherwise show two simultaneous
+    // "peers" of itself. Reparenting does reload the embed once each way; acceptable
+    // for a show-off embed, not worth the complexity of avoiding it.
+    var expandBtn = document.getElementById('live-app-expand');
+    var wrap = frame && frame.parentElement;
+    var modal = document.getElementById('live-app-modal');
+    var modalBody = document.getElementById('live-app-modal-body');
+    var modalBackdrop = document.getElementById('live-app-modal-backdrop');
+    var modalClose = document.getElementById('live-app-modal-close');
+    var modalFullscreen = document.getElementById('live-app-modal-fullscreen');
+    var lastFocus = null;
+
+    function openImmersive() {
+      if (!modal || !modalBody || !frame) return;
+      lastFocus = document.activeElement;
+      modalBody.appendChild(frame);
+      modal.hidden = false;
+      document.body.style.overflow = 'hidden';
+      // Next frame: let the browser paint the pre-transition state (scale 0.94,
+      // opacity 0) before adding is-open, or the transition has nothing to animate
+      // FROM and just snaps straight to open.
+      requestAnimationFrame(function() { modal.classList.add('is-open'); });
+      if (modalClose) modalClose.focus();
+    }
+
+    function closeImmersive() {
+      if (!modal || !modal.classList.contains('is-open')) return;
+      if (document.fullscreenElement) return; // let Esc exit fullscreen first; a second Esc closes the modal
+      modal.classList.remove('is-open');
+      document.body.style.overflow = '';
+      var done = false;
+      function finish() {
+        if (done) return;
+        done = true;
+        modal.hidden = true;
+        if (wrap) wrap.appendChild(frame);
+        if (lastFocus && lastFocus.focus) lastFocus.focus();
+      }
+      if (modalBackdrop) modalBackdrop.addEventListener('transitionend', finish, { once: true });
+      setTimeout(finish, 500); // fallback if prefers-reduced-motion skipped the transition
+    }
+
+    if (expandBtn) expandBtn.addEventListener('click', openImmersive);
+    if (modalClose) modalClose.addEventListener('click', closeImmersive);
+    if (modalBackdrop) modalBackdrop.addEventListener('click', closeImmersive);
+    if (modalFullscreen) {
+      modalFullscreen.addEventListener('click', function() {
+        if (frame.requestFullscreen) frame.requestFullscreen();
+        else if (frame.webkitRequestFullscreen) frame.webkitRequestFullscreen();
+      });
+    }
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') closeImmersive();
+    });
   }
 
   // The Mayasabha's trick run on the page itself: click the wordmark's dot
