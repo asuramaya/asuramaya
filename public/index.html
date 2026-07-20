@@ -161,6 +161,12 @@
       display: flex; align-items: center; justify-content: space-between;
       gap: 16px;
       font-family: var(--mono); font-size: 0.78rem; color: var(--fg-mute);
+      /* Rapid taps switching between apps land close enough together, in
+         close enough screen position, that iOS reads them as a double-tap
+         and zooms the page — a real resize, same jiggle as the scroll-
+         chaining case. manipulation drops double-tap-zoom (and the tap
+         delay) while leaving normal single taps on the buttons untouched. */
+      touch-action: manipulation;
     }
     .carousel-arrow {
       display: inline-flex; align-items: center; justify-content: center;
@@ -613,6 +619,7 @@
       border: 1px solid var(--line-2); border-radius: 8px;
       background: rgba(20, 20, 25, 0.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
       color: var(--fg-dim); cursor: pointer; opacity: 0.55;
+      touch-action: manipulation; /* same double-tap-zoom guard as .carousel-controls */
       transition: opacity 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     }
     .live-app-expand:hover, .live-app-expand:focus-visible { opacity: 1; border-color: var(--accent); color: var(--accent); }
@@ -1858,12 +1865,44 @@
     // Belt-and-suspenders on frame-wrap's own overflow:clip (see its CSS
     // comment) — same focus-scroll-drift mechanism, one level deeper than
     // the carousel viewport, for browsers that don't yet honor clip.
+    //
+    // embedTouchActive freezes checkMagnetized() and the resize-triggered
+    // resync below for as long as a touch is live on an embed (plus a
+    // cooldown tail). overscroll-behavior:contain and the hysteresis band
+    // (see checkMagnetized itself) were the first attempt at this and are
+    // real, kept improvements, but the operator confirmed on a real device
+    // they weren't enough — scroll chaining off the end of an embed's own
+    // content, and the resize an accidental double-tap-zoom fires, both
+    // still landed mid-gesture and re-triggered the magnetize/resize
+    // machinery, which WAS the jiggle. This doesn't try to stop the OS
+    // gesture (that fight is what overscroll-behavior already is); it just
+    // stops OUR code from reacting to whatever side effect it causes until
+    // the interaction has actually settled.
+    var embedTouchActive = false, embedTouchCooldown = null;
+    function markEmbedTouchActive() {
+      embedTouchActive = true;
+      if (embedTouchCooldown) clearTimeout(embedTouchCooldown);
+    }
+    function releaseEmbedTouchSoon() {
+      if (embedTouchCooldown) clearTimeout(embedTouchCooldown);
+      // Tail outlives the pointerup itself — momentum scroll and a
+      // trailing double-tap-zoom's own resize event both land after the
+      // finger actually lifts, not on it.
+      embedTouchCooldown = setTimeout(function() {
+        embedTouchActive = false;
+        if (checkMagnetized) checkMagnetized();
+        go(idx);
+      }, 500);
+    }
     for (var fw = 0; fw < cards.length; fw++) {
       (function(wrap) {
         if (!wrap) return;
         wrap.addEventListener('scroll', function() {
           if (wrap.scrollLeft || wrap.scrollTop) { wrap.scrollLeft = 0; wrap.scrollTop = 0; }
         });
+        wrap.addEventListener('pointerdown', markEmbedTouchActive, { passive: true });
+        wrap.addEventListener('pointerup', releaseEmbedTouchSoon, { passive: true });
+        wrap.addEventListener('pointercancel', releaseEmbedTouchSoon, { passive: true });
       })(cards[fw].querySelector('.live-app-frame-wrap'));
     }
 
@@ -1922,6 +1961,7 @@
     if (section) {
       var snapT = null;
       var checkMagnetized = function() {
+        if (embedTouchActive) return; // frozen — releaseEmbedTouchSoon() re-checks once it lifts
         var margin = parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
         var dist = Math.abs(section.getBoundingClientRect().top - margin);
         // Hysteresis, not one line: a chained scroll from an embed (see
@@ -2220,6 +2260,7 @@
     // instead of load).
     var rT = null;
     window.addEventListener('resize', function() {
+      if (embedTouchActive) return; // a live embed touch drives this via releaseEmbedTouchSoon() instead
       if (rT) clearTimeout(rT);
       rT = setTimeout(function() { go(idx); if (checkMagnetized) checkMagnetized(); }, 120);
     });
