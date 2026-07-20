@@ -91,6 +91,8 @@
     .job:last-child { margin-bottom: 0; }
     .job-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
     .job-co { font-size: 1.02rem; font-weight: 700; color: var(--ink); }
+    .job-co a { color: inherit; text-decoration: none; }
+    .job-co a:hover { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 2px; }
     .job-role { display: block; margin-top: 2px; font-weight: 500; color: var(--ink-soft); }
     .job-when { font-size: 0.82rem; color: var(--ink-mute); white-space: nowrap; font-weight: 500; }
     .job-scope { font-size: 0.9rem; color: var(--ink-soft); margin: 4px 0 8px; }
@@ -110,6 +112,14 @@
       .bar-actions { width: 100%; justify-content: flex-end; }
       .sheet { padding: 32px 24px; margin-bottom: 32px; }
       .name { font-size: 1.7rem; }
+      /* Was white-space:normal alone — let .job-head wrap as a flex row
+         when the pair didn't fit, so a long company name (Harris County
+         Public Health) dropped .job-when to its own line while a short one
+         (David Weekley Homes) stayed inline beside it: same layout, two
+         different-looking results depending on name length. Column on
+         every entry at this width instead, so it's one consistent shape
+         regardless of how long the name is. */
+      .job-head { flex-direction: column; align-items: flex-start; gap: 2px; }
       .job-when { white-space: normal; }
     }
 
@@ -183,7 +193,7 @@
 
       <div class="job">
         <div class="job-head">
-          <div class="job-co">Stewart Holdings Group</div>
+          <div class="job-co"><a href="https://stewarthg.com" target="_blank" rel="noopener">Stewart Holdings Group</a></div>
           <div class="job-when">Houston, TX · 2023 – 2026</div>
         </div>
         <div class="job-role">Sole IT Lead</div>
@@ -206,7 +216,7 @@
 
       <div class="job">
         <div class="job-head">
-          <div class="job-co">David Weekley Homes</div>
+          <div class="job-co"><a href="https://davidweekleyhomes.com" target="_blank" rel="noopener">David Weekley Homes</a></div>
           <div class="job-when">Houston, TX · 2021 – 2023</div>
         </div>
         <div class="job-role">IT Support</div>
@@ -223,7 +233,7 @@
 
       <div class="job">
         <div class="job-head">
-          <div class="job-co">Harris County Public Health</div>
+          <div class="job-co"><a href="https://publichealth.harriscountytx.gov" target="_blank" rel="noopener">Harris County Public Health</a></div>
           <div class="job-when">Houston, TX · 2020 – 2021</div>
         </div>
         <div class="job-role">Pandemic Operations Tech Support</div>

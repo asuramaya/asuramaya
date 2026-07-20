@@ -806,8 +806,19 @@
     .xp-list { display: grid; gap: 22px; }
     .xp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .xp-co { font-family: var(--mono); font-size: 0.98rem; font-weight: 700; color: var(--fg); letter-spacing: -0.01em; }
+    .xp-co a { color: inherit; text-decoration: none; }
+    .xp-co a:hover { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
     .xp-role { display: block; margin-top: 2px; color: var(--fg-dim); font-weight: 500; }
     .xp-when { font-family: var(--mono); font-size: 0.76rem; color: var(--fg-mute); white-space: nowrap; letter-spacing: 0.03em; }
+    /* .xp-head wraps as a flex row when the pair doesn't fit — a long
+       company name (Harris County Public Health) drops xp-when to its own
+       line while a short one (David Weekley Homes) stays inline beside it:
+       same layout, two visibly different shapes depending on name length.
+       Column on every entry below the mobile breakpoint instead, so the
+       result is one consistent rhythm regardless of how long the name is. */
+    @media (max-width: 700px) {
+      .xp-head { flex-direction: column; align-items: flex-start; gap: 2px; }
+    }
     .xp-scope { color: var(--fg-dim); font-size: 0.92rem; line-height: 1.6; margin: 7px 0 9px; }
     .xp-scope strong { color: var(--fg); font-weight: 600; }
     .xp-bullets { list-style: none; display: grid; gap: 6px; }
@@ -994,7 +1005,7 @@
         <div id="xp-list" class="xp-list">
           <div class="xp">
             <div class="xp-head">
-              <span class="xp-co">Stewart Holdings Group</span>
+              <span class="xp-co"><a href="https://stewarthg.com" target="_blank" rel="noopener">Stewart Holdings Group</a></span>
               <span class="xp-when">Houston, TX · 2023 – 2026</span>
             </div>
             <div class="xp-role">Sole IT Lead</div>
@@ -1007,7 +1018,7 @@
           </div>
           <div class="xp">
             <div class="xp-head">
-              <span class="xp-co">David Weekley Homes</span>
+              <span class="xp-co"><a href="https://davidweekleyhomes.com" target="_blank" rel="noopener">David Weekley Homes</a></span>
               <span class="xp-when">Houston, TX · 2021 – 2023</span>
             </div>
             <div class="xp-role">IT Support</div>
@@ -1015,7 +1026,7 @@
           </div>
           <div class="xp">
             <div class="xp-head">
-              <span class="xp-co">Harris County Public Health</span>
+              <span class="xp-co"><a href="https://publichealth.harriscountytx.gov" target="_blank" rel="noopener">Harris County Public Health</a></span>
               <span class="xp-when">Houston, TX · 2020 – 2021</span>
             </div>
             <div class="xp-role">Pandemic Operations Tech Support</div>
@@ -1642,14 +1653,20 @@
     if (!host || !jobs.length) return;
     var html = '';
     Array.prototype.forEach.call(jobs, function(job) {
-      var co = rtext(job.querySelector('.job-co'));
+      var coEl = job.querySelector('.job-co');
+      var co = rtext(coEl);
+      var coLink = coEl && coEl.querySelector('a');
+      var coHref = coLink ? coLink.getAttribute('href') : '';
+      var coHtml = coHref
+        ? '<a href="' + escape(coHref) + '" target="_blank" rel="noopener">' + escape(co) + '</a>'
+        : escape(co);
       var role = rtext(job.querySelector('.job-role'));
       var when = rtext(job.querySelector('.job-when'));
       var scope = job.querySelector('.job-scope');
       var bullets = job.querySelectorAll('ul.bullets li');
       html += '<div class="xp">'
         +   '<div class="xp-head">'
-        +     '<span class="xp-co">' + escape(co) + '</span>'
+        +     '<span class="xp-co">' + coHtml + '</span>'
         +     (when ? '<span class="xp-when">' + escape(when) + '</span>' : '')
         +   '</div>'
         +   (role ? '<div class="xp-role">' + escape(role) + '</div>' : '')
