@@ -1665,7 +1665,9 @@
   // publicly-deployed build — not a localhost-only desktop/companion app)
   // and a card appears in the carousel automatically.
   var LIVE_APPS = [
-    { key: 'hector-vector', label: 'hector-vector', url: 'https://hector-vector.com' },
+    // A canvas/toolbar workbench, not a scrolling page — same reasoning as
+    // handlingtheloop's maxAspect below.
+    { key: 'hector-vector', label: 'hector-vector', url: 'https://hector-vector.com', maxAspect: 0.65 },
     // maxAspect: a fixed deck/EQ/pad layout, not a page that reflows — it
     // was tuned for real widescreen-ish devices, so the fix isn't to fight
     // it with a CSS zoom hack, it's to never hand it a window shaped
@@ -1682,7 +1684,9 @@
     // link instead of trying to frame it.
     { key: 'monsterhouse', label: 'monsterhouse', url: 'https://monsterhouse.live/', appUrl: 'https://my.monsterhouse.live' },
     { key: 'decepticons', label: 'decepticons', url: 'https://decepticons.win/' },
-    { key: 'heinrich', label: 'heinrich', url: 'https://hcirnieh.com/observatory/' },
+    // A dashboard of charts/metrics, not a scrolling page — same reasoning,
+    // a little more vertical room than the other two for stacked panels.
+    { key: 'heinrich', label: 'heinrich', url: 'https://hcirnieh.com/observatory/', maxAspect: 0.72 },
     { key: 'chronohorn', label: 'chronohorn', url: 'https://chronohorn.com/' }
     // Framing checked clean (or fixed): handlingtheloop since 07-17, monsterhouse's
     // apex since 07-19 (Jenny dropped a flat X-Frame-Options: DENY in favor of
