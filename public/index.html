@@ -513,7 +513,17 @@
     }
     .live-app-frame-wrap {
       position: relative;
-      border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+      border: 1px solid var(--line); border-radius: 10px;
+      /* clip, not hidden: this wraps a cross-origin iframe that can grab
+         focus on load, and overflow:hidden still leaves a real (if
+         invisible) scroll container behind for the browser's own
+         focus-scroll-into-view to drag sideways — the exact mechanism
+         already root-caused and fixed on .carousel-viewport (see its own
+         overflow:clip comment). Confirmed on real device screenshots this
+         bites frame-wrap too: decepticons/chronohorn content cut off on
+         the left with a real horizontal scrollbar visible. clip removes
+         the scroll container outright, same fix, one level deeper. */
+      overflow: clip;
       background: var(--bg-2);
       /* Height is set per-card, inline, by syncCardHeight() — see its
          comment in initLiveApps() for the full reasoning (chrome-aware AND
@@ -816,7 +826,13 @@
       padding-left: max(16px, calc((100vw - 1800px) / 2));
       padding-right: max(16px, calc((100vw - 1800px) / 2));
       box-sizing: border-box;
-      display: flex; align-items: center; justify-content: space-between; gap: 20px;
+      /* Grid, not flex space-between: two EQUAL 1fr columns flank the
+         controls whether or not anything sits in them (the third column is
+         empty on purpose — an unfilled 1fr track still reserves its width),
+         which centers the arrows/dots/counter as a group in the middle of
+         the chin instead of pinning them to the right edge. The link stays
+         in column 1, unmoved. */
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 20px;
       opacity: 0; transition: opacity 0.25s ease;
     }
     .footer-work-nav[hidden] { display: none; }
@@ -824,8 +840,10 @@
     .footer-work-link {
       font-family: var(--mono); font-weight: 600; font-size: 0.85rem; color: var(--fg);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      justify-self: start;
     }
     .footer-work-link:hover { color: var(--accent); text-decoration: none; }
+    .footer-work-nav .carousel-controls { justify-self: center; }
 
     /* Mobile: the header (sticky, always on screen) takes the showcase role
        instead of the footer — the project name doubles as the "open it"
@@ -838,7 +856,9 @@
       header:has(.header-work-link:not([hidden])) .brand-group,
       header:has(.header-work-link:not([hidden])) nav { display: none; }
       .header-work-link:not([hidden]) {
-        display: flex; align-items: center; justify-content: space-between;
+        /* center, not space-between — the name+arrow read as one label, not
+           two things pinned to opposite edges of the header. */
+        display: flex; align-items: center; justify-content: center; gap: 6px;
         width: 100%; font-family: var(--mono); font-weight: 600; font-size: 0.92rem;
         color: var(--fg); text-decoration: none;
       }
@@ -1789,6 +1809,18 @@
     var cards = track.children;
     var total = cards.length;
     if (!total) return;
+
+    // Belt-and-suspenders on frame-wrap's own overflow:clip (see its CSS
+    // comment) — same focus-scroll-drift mechanism, one level deeper than
+    // the carousel viewport, for browsers that don't yet honor clip.
+    for (var fw = 0; fw < cards.length; fw++) {
+      (function(wrap) {
+        if (!wrap) return;
+        wrap.addEventListener('scroll', function() {
+          if (wrap.scrollLeft || wrap.scrollTop) { wrap.scrollLeft = 0; wrap.scrollTop = 0; }
+        });
+      })(cards[fw].querySelector('.live-app-frame-wrap'));
+    }
 
     // Reveal-on-scroll: the WHOLE carousel fades + rises once, the moment it
     // enters view — think apple.com product pages, not everything sitting
