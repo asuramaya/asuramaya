@@ -470,6 +470,8 @@
       position: relative;
       border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
       background: var(--bg-2); height: min(88vh, 840px);
+      touch-action: pan-y; /* belt-and-suspenders against stray horizontal
+        touch pan on iOS Safari, on top of the width fix above */
       /* The card is now JUST this box — no label, no foot line inside it —
          so the window claims essentially the whole reclaimed vertical room. */
     }
@@ -478,10 +480,18 @@
        own page scrollbar ("double scrollbar"). Overscan the iframe by the
        width of a native scrollbar (~20px) and let the wrap's overflow:hidden
        clip that strip — the content still renders and still scrolls via
-       wheel/trackpad/touch, only the redundant scrollbar affordance is gone. */
+       wheel/trackpad/touch, only the redundant scrollbar affordance is gone.
+       DESKTOP ONLY: this assumes a classic reserved-gutter scrollbar (Chrome/
+       Firefox/Safari on a mouse+keyboard OS). Touch devices use thin overlay
+       scrollbars with no reserved gutter — there's no scrollbar to hide, so
+       the 20px was pure overshoot, pushing the embedded page's own
+       right-edge content (e.g. decepticons' "GitHub" nav item, flush to ITS
+       page's right edge) 20px past the visible clip and letting iOS Safari's
+       touch scrolling pan sideways into that dead 20px strip. */
     .live-app-iframe { width: calc(100% + 20px); height: 100%; border: 0; display: block; }
     @media (max-width: 700px) {
       .live-app-frame-wrap { height: 74vh; }
+      .live-app-iframe { width: 100%; }
     }
     @media (prefers-reduced-motion: reduce) {
       .live-app-card { transition: opacity 0.25s ease !important; transform: none !important; opacity: 1 !important; }
@@ -1624,7 +1634,6 @@
   // and a card appears in the carousel automatically.
   var LIVE_APPS = [
     { key: 'hector-vector', label: 'hector-vector', url: 'https://hector-vector.com' },
-    { key: 'heinrich', label: 'heinrich', url: 'https://hcirnieh.com/observatory/' },
     { key: 'handlingtheloop', label: 'handlingtheloop', url: 'https://handlingtheloop.com' },
     // cultural-infrastructure pulled 2026-07-19 (frame-ancestors/X-Frame-Options still
     // blocking as of that date) — re-add once it stops refusing to be framed.
@@ -1637,6 +1646,7 @@
     // link instead of trying to frame it.
     { key: 'monsterhouse', label: 'monsterhouse', url: 'https://monsterhouse.live/', appUrl: 'https://my.monsterhouse.live' },
     { key: 'decepticons', label: 'decepticons', url: 'https://decepticons.win/' },
+    { key: 'heinrich', label: 'heinrich', url: 'https://hcirnieh.com/observatory/' },
     { key: 'chronohorn', label: 'chronohorn', url: 'https://chronohorn.com/' }
     // Framing checked clean (or fixed): handlingtheloop since 07-17, monsterhouse's
     // apex since 07-19 (Jenny dropped a flat X-Frame-Options: DENY in favor of
