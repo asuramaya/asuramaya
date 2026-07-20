@@ -1892,8 +1892,14 @@
     // to what's actually left makes the active card fill the screen between
     // them — the footer's controls sit right against what they control, and
     // reaching Work never requires scrolling past it to see the footer.
-    // Clamped so a very short viewport (landscape phone) still gets a usable
-    // window, and a very tall one doesn't blow the embed up past reason.
+    // No upper clamp: a hardcoded "that's tall enough" cap on a genuinely
+    // tall viewport just reintroduces the exact same dead-gap-to-the-footer
+    // this function exists to remove — caught that on a first pass at 900px,
+    // on a 2186px-tall test viewport it still left over 1100px of empty
+    // space above the footer. "Adaptive" means actually filling the
+    // available space, not guessing a second constant instead of the first.
+    // Only a floor, so a very short viewport (landscape phone) still gets a
+    // usable window.
     function syncCardHeight() {
       if (!carousel) return;
       var headerEl = document.getElementById('site-header');
@@ -1901,7 +1907,7 @@
       var headerH = headerEl ? headerEl.getBoundingClientRect().height : 0;
       var footerH = footerEl ? footerEl.getBoundingClientRect().height : 0;
       var avail = window.innerHeight - headerH - footerH - 32;
-      avail = Math.max(360, Math.min(avail, 900));
+      avail = Math.max(360, avail);
       carousel.style.setProperty('--live-app-h', avail + 'px');
     }
 
