@@ -1894,11 +1894,16 @@
     var DEFAULT_MAX_ASPECT = 1.15; // height <= 1.15x width unless an app overrides it
     function syncCardHeight() {
       if (!carousel || !cards.length) return;
-      var headerEl = document.getElementById('site-header');
       var footerEl = document.getElementById('site-footer');
-      var headerH = headerEl ? headerEl.getBoundingClientRect().height : 0;
-      var footerH = footerEl ? footerEl.getBoundingClientRect().height : 0;
-      var avail = Math.max(360, window.innerHeight - headerH - footerH - 32);
+      // Measure the carousel's OWN real top, not the header's height — the
+      // section's top padding (plus whatever else sits between them) means
+      // "right after the header" is NOT where the carousel actually starts.
+      // Approximating via headerH overshot by ~90px on the viewport that
+      // caught it, enough to overlap the footer instead of leaving a gap.
+      // Two real rects, subtracted, has nothing left to misjudge.
+      var carouselTop = carousel.getBoundingClientRect().top;
+      var footerTop = footerEl ? footerEl.getBoundingClientRect().top : window.innerHeight;
+      var avail = Math.max(360, footerTop - carouselTop - 16);
       var cardWidth = stepWidth();
       for (var i = 0; i < cards.length; i++) {
         var app = LIVE_APPS[i];
