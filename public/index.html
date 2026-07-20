@@ -1927,10 +1927,22 @@
       var sectionGap = section ? (carousel.getBoundingClientRect().top - section.getBoundingClientRect().top) : 0;
       var avail = Math.max(360, window.innerHeight - headerH - footerH - sectionGap - 16);
       var cardWidth = stepWidth();
+      // maxAspect multiplies by the CARD's width — fine on desktop where
+      // that's 1400-1800px, but on a phone it's ~350-430px, so even the
+      // generous 1.15 default folds down to a few hundred px and every
+      // capped app (0.65-0.72) folds down further still. Centered in the
+      // full-height slot, that's a wall of blank space above AND below the
+      // window — confirmed on a real iPhone screenshot (hector-vector).
+      // The "don't look like a skyscraper" problem maxAspect solves is a
+      // WIDE-viewport problem; a phone is already narrow/portrait, nothing
+      // to guard against, so skip the cap below the existing mobile
+      // breakpoint and just fill the available height like every app does
+      // by default.
+      var narrow = window.matchMedia('(max-width: 700px)').matches;
       for (var i = 0; i < cards.length; i++) {
         var app = LIVE_APPS[i];
         var maxAspect = (app && app.maxAspect) || DEFAULT_MAX_ASPECT;
-        var h = Math.max(320, Math.min(avail, cardWidth * maxAspect));
+        var h = narrow ? avail : Math.max(320, Math.min(avail, cardWidth * maxAspect));
         var wrap = cards[i].querySelector('.live-app-frame-wrap');
         if (wrap) wrap.style.height = h + 'px';
         // The CARD itself (not the wrap) gets the full, constant `avail` —
