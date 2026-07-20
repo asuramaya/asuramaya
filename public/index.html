@@ -466,6 +466,17 @@
        -top reserves room for that header (~55px measured, rounded up) so
        the snap point sits BELOW it, not underneath it. */
     #work { scroll-snap-align: start; scroll-margin-top: 64px; }
+    /* Mobile's header COLLAPSES the instant Work magnetizes (see
+       .topbar.work-magnetized) — the 64px reserved above assumed a header
+       that would still be there, so the snap settled 64px too low and
+       syncCardHeight()'s now-taller (header-gone) window ran that same
+       64px past the bottom, right under the fixed footer. Confirmed on a
+       real device: blank gap on top, footer covering the window. The snap
+       target and the collapsed header can't both be right at once — on
+       mobile nothing needs reserving, so the margin goes to 0. */
+    @media (max-width: 700px) {
+      #work { scroll-margin-top: 0; }
+    }
     /* section's 56px top padding was sized as breathing room around a
        heading — Work's own <h2> was dropped a while back (it was reading
        as wasted space even then), so that padding has been pure dead
@@ -813,6 +824,16 @@
     footer .archive { margin-top: 8px; font-size: 0.78rem; color: var(--fg-mute); }
     footer .archive a { color: var(--fg-mute); }
     footer .archive a:hover { color: var(--accent); }
+    /* Mirrors the header's own brand/CTA split ("asuramaya. ... GitHub →")
+       so the two chrome bars read as a matched pair. Desktop already
+       carries a Resume link in the header nav, so this is mobile-only —
+       760px matches the breakpoint where that nav collapses to just the
+       GitHub CTA, dropping Resume from reach until now. */
+    .footer-resume-link { display: none; }
+    @media (max-width: 760px) {
+      .footer-resume-link { display: inline; color: var(--fg-dim); }
+      .footer-resume-link:hover { color: var(--accent); text-decoration: none; }
+    }
     @media (max-width: 600px) {
       footer { font-size: 0.76rem; }
       footer .row { gap: 12px; }
@@ -1037,6 +1058,7 @@
       <div>
         <strong style="color: var(--fg);">Hector Chavez</strong>
       </div>
+      <a class="footer-resume-link" href="resume.html">Resume &rarr;</a>
     </div>
   </div>
   <div class="footer-work-nav" id="footer-work-nav" hidden>
