@@ -43,6 +43,12 @@
       font-family: var(--sans); font-size: 16px; line-height: 1.65;
       -webkit-font-smoothing: antialiased; min-height: 100vh;
       padding-bottom: 56px;   /* clear the fixed footer chin */
+      /* Guards the Work carousel's 100vw breakout below: 100vw can be a hair
+         wider than the true visible viewport when a vertical scrollbar is
+         present (it's a layout-viewport unit, scrollbar gutter included on
+         most platforms), which would otherwise show as a few px of stray
+         horizontal scroll. */
+      overflow-x: hidden;
     }
     @media (max-width: 600px) { body { padding-bottom: 60px; } }
     a { color: var(--accent); text-decoration: none; }
@@ -428,23 +434,38 @@
       }
     }
 
-    /* Live app embed (Work): a horizontal scroll-snap carousel, not a tab-switched
-       single window — each app is its own card with its own iframe (native
-       loading="lazy" per card, so scrolling near one is what loads it; nothing
-       preloads its neighbors — a room-based embed like handlingtheloop would
-       otherwise show two simultaneous "peers" of itself if a neighbor eagerly
-       warmed up in the background). */
-    .live-apps {
-      display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory;
-      margin: 0 -6px; padding: 6px 6px 16px; scrollbar-width: thin;
-    }
-    .live-app-card {
-      scroll-snap-align: start; flex: 0 0 auto; width: min(90%, 900px);
-      display: grid; gap: 12px;
+    /* Live app embed (Work): reuses the SAME one-at-a-time carousel chrome as
+       Activity (.carousel/.carousel-viewport/.carousel-track/.carousel-arrow/
+       .carousel-dots/.carousel-counter — see "Cards (carousel: one-at-a-time
+       hero)" above) rather than inventing a second carousel mechanism. Each
+       slide is a full-width card with its own iframe (native loading="lazy",
+       so scrolling near one is what loads it; nothing preloads its neighbors
+       — a room-based embed like handlingtheloop would otherwise show two
+       simultaneous "peers" of itself). No native scrollbar: navigation is
+       transform-driven (drag/arrows/dots), same as Activity, not
+       overflow-x:auto, so there's nothing for a scrollbar to attach to. */
+    /* Breaks OUT of .wrap's var(--max) column — apps get the room a text
+       column was never sized for. Full 100vw so it's a true edge-relative
+       breakout (not just "somewhat wider"), then padding pulls the actual
+       content back in once the viewport exceeds ~1800px, so it doesn't turn
+       into an ridiculous stretched strip on an ultrawide monitor. body's
+       overflow-x:hidden (above) is the guard against 100vw's scrollbar-gutter
+       edge case introducing stray horizontal scroll. */
+    .live-app-carousel {
+      width: 100vw;
+      margin-left: calc(50% - 50vw);
+      margin-right: calc(50% - 50vw);
+      padding-left: max(16px, calc((100vw - 1800px) / 2));
+      padding-right: max(16px, calc((100vw - 1800px) / 2));
+      box-sizing: border-box;
       opacity: 0; transform: translateY(28px);
       transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .live-app-card.is-visible { opacity: 1; transform: translateY(0); }
+    .live-app-carousel.is-visible { opacity: 1; transform: translateY(0); }
+    .live-app-carousel .carousel-track > .live-app-card { flex: 0 0 100%; min-width: 0; display: grid; gap: 12px; }
+    @media (prefers-reduced-motion: reduce) {
+      .live-app-carousel { transition: opacity 0.25s ease !important; transform: none !important; opacity: 1 !important; }
+    }
     .live-app-card-label { font-family: var(--mono); font-size: 0.8rem; color: var(--fg-dim); }
     .live-app-frame-wrap {
       position: relative;
@@ -461,7 +482,6 @@
     .live-app-foot { font-size: 0.84rem; color: var(--fg-mute); }
     .live-app-foot a { color: var(--fg-dim); }
     @media (max-width: 700px) {
-      .live-app-card { width: 92%; }
       .live-app-frame-wrap { height: 70vh; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -760,10 +780,19 @@
   </div>
 </section>
 
-<section id="work">
+<section id="work" aria-label="Work">
   <div class="wrap">
-    <h2>Work</h2>
-    <div class="live-apps" id="live-apps"></div>
+    <div class="carousel live-app-carousel" id="live-app-carousel" aria-roledescription="carousel" aria-label="Live apps">
+      <div class="carousel-viewport">
+        <div class="carousel-track" id="live-apps-track"></div>
+      </div>
+      <div class="carousel-controls">
+        <button type="button" class="carousel-arrow" id="live-apps-prev" aria-label="Previous app">&larr;</button>
+        <div class="carousel-dots" id="live-apps-dots" role="tablist" aria-label="App slides"></div>
+        <span class="carousel-counter" id="live-apps-counter" aria-hidden="true"><span class="cur">1</span> / <span class="tot">1</span></span>
+        <button type="button" class="carousel-arrow" id="live-apps-next" aria-label="Next app">&rarr;</button>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -1553,25 +1582,43 @@
     { key: 'handlingtheloop', label: 'handlingtheloop', url: 'https://handlingtheloop.com' },
     // cultural-infrastructure pulled 2026-07-19 (frame-ancestors/X-Frame-Options still
     // blocking as of that date) — re-add once it stops refusing to be framed.
-    { key: 'monsterhouse', label: 'monsterhouse', url: 'https://monsterhouse.live/' },
+    // monsterhouse.live (apex) embeds the cookie-free marketing/showcase build.
+    // my.monsterhouse.live (the authed app) deliberately never will — Lax
+    // session cookies mean an iframed copy would just render logged-out, and
+    // loosening that would strip the only CSRF defense on 32 mutating routes
+    // for no real gain (third-party cookies are blocked in Safari and being
+    // phased out in Chrome anyway). Jenny's ruling; `appUrl` renders a plain
+    // link instead of trying to frame it.
+    { key: 'monsterhouse', label: 'monsterhouse', url: 'https://monsterhouse.live/', appUrl: 'https://my.monsterhouse.live' },
     { key: 'decepticons', label: 'decepticons', url: 'https://decepticons.win/' },
     { key: 'chronohorn', label: 'chronohorn', url: 'https://chronohorn.com/' }
-    // monsterhouse still blocks framing (X-Frame-Options) as of 2026-07-19 — asked
-    // Jenny to add asuramaya.com to its allowed frame-ancestors. handlingtheloop's
-    // own block cleared since 07-17; decepticons.win + chronohorn.com checked clean.
+    // Framing checked clean (or fixed): handlingtheloop since 07-17, monsterhouse's
+    // apex since 07-19 (Jenny dropped a flat X-Frame-Options: DENY in favor of
+    // CSP frame-ancestors, which can actually express an allowlist), decepticons.win
+    // + chronohorn.com from their own Workers Assets defaults.
   ];
 
   function initLiveApps() {
-    var rail = document.getElementById('live-apps');
-    if (!rail) return;
+    var carousel = document.getElementById('live-app-carousel');
+    var track    = document.getElementById('live-apps-track');
+    var viewport = track && track.parentNode;
+    var prev     = document.getElementById('live-apps-prev');
+    var next     = document.getElementById('live-apps-next');
+    var dotsBox  = document.getElementById('live-apps-dots');
+    var counter  = document.getElementById('live-apps-counter');
+    var section  = document.getElementById('work');
+    if (!track || !prev || !next || !dotsBox) return;
 
     // One card per app, from the same LIVE_APPS array the old tabs read from —
-    // add an app here and a card appears in the carousel automatically. Each
-    // card gets its own iframe with native loading="lazy": scrolling near a
-    // card is what loads it, nothing preloads its neighbors — a room-based
-    // embed (handlingtheloop) would otherwise risk showing two simultaneous
-    // "peers" of itself if a neighbor warmed up in the background.
-    rail.innerHTML = LIVE_APPS.map(function(app) {
+    // add an app here and a card appears automatically. Each card gets its
+    // own iframe with native loading="lazy": scrolling near it is what loads
+    // it, nothing preloads its neighbors — a room-based embed
+    // (handlingtheloop) would otherwise risk showing two simultaneous "peers"
+    // of itself if a neighbor warmed up in the background. Navigation reuses
+    // the SAME one-at-a-time carousel mechanism as Activity (transform-driven
+    // track, no overflow-x:auto) rather than a scroll container, so there's
+    // no native scrollbar and every card gets the full available width.
+    track.innerHTML = LIVE_APPS.map(function(app) {
       return '<article class="live-app-card" data-key="' + escape(app.key) + '">' +
           '<p class="live-app-card-label">' + escape(app.label) + '</p>' +
           '<div class="live-app-frame-wrap">' +
@@ -1580,16 +1627,21 @@
               '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5a2 2 0 0 0-2 2v4M15 3h4a2 2 0 0 1 2 2v4M21 15v4a2 2 0 0 1-2 2h-4M3 15v4a2 2 0 0 0 2 2h4"/></svg>' +
             '</button>' +
           '</div>' +
-          '<p class="live-app-foot">→ <a href="' + app.url + '" target="_blank" rel="noopener">open ' + app.url.replace(/^https?:\/\//, '') + ' directly</a></p>' +
+          '<p class="live-app-foot">→ <a href="' + app.url + '" target="_blank" rel="noopener">open ' + app.url.replace(/^https?:\/\//, '') + ' directly</a>' +
+            (app.appUrl ? ' · <a href="' + app.appUrl + '" target="_blank" rel="noopener">open the app →</a>' : '') +
+          '</p>' +
         '</article>';
     }).join('');
 
-    var cards = rail.querySelectorAll('.live-app-card');
+    var cards = track.children;
+    var total = cards.length;
+    if (!total) return;
 
-    // Reveal-on-scroll: fade + rise, once, the moment a card actually enters
-    // view — think apple.com product pages, not everything sitting static on
-    // load. Cards already past the fold on load reveal immediately.
-    if ('IntersectionObserver' in window) {
+    // Reveal-on-scroll: the WHOLE carousel fades + rises once, the moment it
+    // enters view — think apple.com product pages, not everything sitting
+    // static on load. Scoped to the carousel as a unit (not per-card) so
+    // switching slides later never re-triggers it mid-browse.
+    if ('IntersectionObserver' in window && carousel) {
       var reveal = new IntersectionObserver(function(entries) {
         entries.forEach(function(entry) {
           if (entry.isIntersecting) {
@@ -1598,18 +1650,130 @@
           }
         });
       }, { threshold: 0.2 });
-      Array.prototype.forEach.call(cards, function(card) { reveal.observe(card); });
-    } else {
-      Array.prototype.forEach.call(cards, function(card) { card.classList.add('is-visible'); });
+      reveal.observe(carousel);
+    } else if (carousel) {
+      carousel.classList.add('is-visible');
     }
 
-    // Deep link: asuramaya.com/#work=heinrich scrolls straight to that card —
-    // scrollIntoView walks every scrollable ancestor, so this brings both the
-    // page down to Work AND the carousel across to the card in one call.
+    if (counter) {
+      var totEl = counter.querySelector('.tot');
+      if (totEl) totEl.textContent = total;
+    }
+
+    var dotsHtml = '';
+    for (var i = 0; i < total; i++) {
+      dotsHtml += '<button type="button" role="tab" aria-label="Go to ' + escape(LIVE_APPS[i].label) + '" data-i="' + i + '"></button>';
+    }
+    dotsBox.innerHTML = dotsHtml;
+    var dots = dotsBox.children;
+
+    var idx = 0;
+
+    // The viewport hugs the ACTIVE card's real height (label + frame + foot —
+    // the foot line varies, e.g. monsterhouse's extra "open the app" link can
+    // wrap to a second line where others don't). Without this the viewport
+    // sizes to the TALLEST card in the row regardless of which is active,
+    // showing as an inconsistent void/crop depending on viewport width and
+    // which card happens to be active — the "cut off unevenly" symptom.
+    function fitHeight() {
+      if (!viewport || !cards[idx]) return;
+      var cs = window.getComputedStyle(viewport);
+      var pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+      viewport.style.height = (cards[idx].offsetHeight + pad) + 'px';
+    }
+
+    // No auto-advance: these are live, interactive embeds (one may have audio
+    // or a live session), not passive repo cards — yanking the slide away
+    // from someone mid-interaction would be exactly the wrong move.
+    function go(i) {
+      idx = ((i % total) + total) % total;
+      track.style.transform = 'translateX(-' + (idx * 100) + '%)';
+      fitHeight();
+      for (var k = 0; k < dots.length; k++) {
+        if (k === idx) dots[k].setAttribute('aria-current', 'true');
+        else dots[k].removeAttribute('aria-current');
+      }
+      if (counter) {
+        var curEl = counter.querySelector('.cur');
+        if (curEl) curEl.textContent = idx + 1;
+      }
+    }
+    function nextSlide() { go(idx + 1); }
+    function prevSlide() { go(idx - 1); }
+
+    next.addEventListener('click', nextSlide);
+    prev.addEventListener('click', prevSlide);
+    dotsBox.addEventListener('click', function(e) {
+      var t = e.target;
+      if (t && t.tagName === 'BUTTON' && t.dataset.i) go(parseInt(t.dataset.i, 10));
+    });
+
+    // Drag/swipe: same Pointer Events approach as Activity. Only reliable
+    // when the gesture starts outside the iframe area (a cross-origin iframe
+    // captures its own pointer events, so a drag beginning ON the embedded
+    // app won't reach this listener) — arrows and dots are the guaranteed
+    // path, this is a bonus when it starts on the label/margin/foot text.
+    var dragging = false, dragStartX = 0, dragDeltaX = 0, dragMoved = false, viewportWidth = 0;
+
+    function onPointerDown(e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      dragging = true; dragMoved = false; dragDeltaX = 0;
+      dragStartX = e.clientX;
+      viewportWidth = viewport.clientWidth || track.clientWidth || 1;
+      track.style.transition = 'none';
+      try { track.setPointerCapture(e.pointerId); } catch (err) {}
+    }
+    function onPointerMove(e) {
+      if (!dragging) return;
+      dragDeltaX = e.clientX - dragStartX;
+      if (Math.abs(dragDeltaX) > 4) dragMoved = true;
+      track.style.transform = 'translateX(' + (-idx * viewportWidth + dragDeltaX) + 'px)';
+    }
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false;
+      track.style.transition = '';
+      var threshold = Math.max(40, viewportWidth * 0.18);
+      if (dragDeltaX > threshold) prevSlide();
+      else if (dragDeltaX < -threshold) nextSlide();
+      else go(idx);
+      dragDeltaX = 0;
+    }
+    track.addEventListener('pointerdown', onPointerDown);
+    track.addEventListener('pointermove', onPointerMove);
+    track.addEventListener('pointerup', endDrag);
+    track.addEventListener('pointercancel', endDrag);
+
+    document.addEventListener('keydown', function(e) {
+      if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      var rect = track.getBoundingClientRect();
+      var inView = rect.bottom > 80 && rect.top < (window.innerHeight - 80);
+      if (!inView) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); nextSlide(); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+    });
+
+    // Keep the viewport height in sync as layout settles (fonts, breakpoint
+    // changes, rotate) — same reasoning as fitHeight() itself above.
+    var rT = null;
+    window.addEventListener('resize', function() {
+      if (rT) clearTimeout(rT);
+      rT = setTimeout(fitHeight, 120);
+    });
+    window.addEventListener('load', fitHeight);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHeight);
+
+    go(0);
+
+    // Deep link: asuramaya.com/#work=heinrich scrolls the page to Work and
+    // selects that card in the carousel.
     var m = /^#work=([\w-]+)$/.exec(location.hash);
     if (m) {
-      var target = rail.querySelector('.live-app-card[data-key="' + m[1] + '"]');
-      if (target) target.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'center' });
+      var wantIdx = LIVE_APPS.map(function(a) { return a.key; }).indexOf(m[1]);
+      if (wantIdx !== -1) {
+        go(wantIdx);
+        if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }
 
     // Immersive expand: whichever card's button you click, its OWN iframe grows
@@ -1659,7 +1823,8 @@
       setTimeout(finish, 500); // fallback if prefers-reduced-motion skipped the transition
     }
 
-    rail.addEventListener('click', function(e) {
+    track.addEventListener('click', function(e) {
+      if (dragMoved) { e.preventDefault(); e.stopPropagation(); dragMoved = false; return; }
       var btn = e.target.closest('.live-app-expand');
       if (!btn) return;
       var card = btn.closest('.live-app-card');
