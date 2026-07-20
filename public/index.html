@@ -2005,6 +2005,21 @@
     });
     window.addEventListener('load', function() { go(idx); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function() { go(idx); });
+    // Neither of those catches every way the carousel's real top can move —
+    // #hero-stat starts empty and fills in later from its own independent
+    // fetch (load() elsewhere in this file), landing well after both 'load'
+    // and fonts.ready and shifting the hero's height, which shifts every
+    // card's syncCardHeight() measurement out from under it. Caught this
+    // live: the initial deep-link go() baked in a height measured before
+    // that shift, and nothing after it ever re-measured, leaving Work
+    // visibly short of the footer until something else (any resize) forced
+    // a recompute. A ResizeObserver on .hero — not body — re-syncs on ANY
+    // future cause too, and watching .hero specifically (never touched by
+    // go() itself) means this can't ever feed back into its own trigger.
+    var heroEl = document.querySelector('.hero');
+    if ('ResizeObserver' in window && heroEl) {
+      new ResizeObserver(function() { go(idx); }).observe(heroEl);
+    }
 
     go(0);
 
