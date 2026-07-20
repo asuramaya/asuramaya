@@ -2020,6 +2020,14 @@
     if ('ResizeObserver' in window && heroEl) {
       new ResizeObserver(function() { go(idx); }).observe(heroEl);
     }
+    // Belt-and-suspenders on top of the observer above: couldn't get a
+    // trustworthy read on whether ResizeObserver fires reliably for this
+    // specific late shift in every real browser/tab state, so don't
+    // depend on it alone — a couple of flat timed re-syncs after the
+    // #hero-stat fetch has had time to land cost nothing (go() is cheap
+    // and idempotent) and don't care whether any observer API fired.
+    setTimeout(function() { go(idx); }, 1200);
+    setTimeout(function() { go(idx); }, 3000);
 
     go(0);
 
