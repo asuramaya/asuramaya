@@ -42,12 +42,21 @@
        normal scrolling everywhere else on the page is untouched. This is
        the "settles into place without fiddling" behavior for Work
        specifically; nothing else opts in. */
-    html { scroll-behavior: smooth; scroll-snap-type: y proximity; }
+    html { scroll-behavior: smooth; scroll-snap-type: y proximity; overscroll-behavior-y: contain; }
     body {
       background: var(--bg); color: var(--fg);
       font-family: var(--sans); font-size: 16px; line-height: 1.65;
       -webkit-font-smoothing: antialiased; min-height: 100vh;
       padding-bottom: 56px;   /* clear the fixed footer chin */
+      /* A drag inside a live-app embed that reaches the end of ITS OWN
+         scrollable content can chain the leftover gesture to the page
+         (confirmed iOS Safari behavior, and frame-wrap's overflow:clip
+         means it can't absorb the chain itself — there's nothing there to
+         stop at). That nudges the page's scroll position by a few px right
+         around #work's snap point, which without this would flap
+         checkMagnetized()'s state. contain stops the chain here instead of
+         letting it move the document. */
+      overscroll-behavior-y: contain;
       /* Guards the Work carousel's 100vw breakout below: 100vw can be a hair
          wider than the true visible viewport when a vertical scrollbar is
          present (it's a layout-viewport unit, scrollbar gutter included on
@@ -546,6 +555,7 @@
          the left with a real horizontal scrollbar visible. clip removes
          the scroll container outright, same fix, one level deeper. */
       overflow: clip;
+      overscroll-behavior: contain;
       background: var(--bg-2);
       /* Height is set per-card, inline, by syncCardHeight() — see its
          comment in initLiveApps() for the full reasoning (chrome-aware AND
@@ -854,8 +864,17 @@
        width, and mobile's header just collapses instead of swapping (see
        .topbar.work-magnetized) — one source of truth for "which app," and
        a whole reclaimed row on phones besides. */
-    #footer-default { transition: opacity 0.25s ease; }
-    #footer-default[hidden] { display: none; }
+    /* Both variants are stacked in the SAME grid cell (not swapped via
+       [hidden]/display:none, which can't be transitioned — the opacity
+       rules below used to be declared but dead for exactly that reason)
+       so the crossfade is real and the footer's height stays put across
+       it instead of jumping between two differently-sized blocks. */
+    #site-footer { display: grid; }
+    #footer-default, .footer-work-nav { grid-area: 1 / 1; }
+    #footer-default {
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+    #footer-default.is-away { opacity: 0; visibility: hidden; pointer-events: none; }
     .footer-work-nav {
       width: 100vw;
       margin-left: calc(50% - 50vw);
@@ -870,10 +889,10 @@
          the chin instead of pinning them to the right edge. The link stays
          in column 1, unmoved. */
       display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 20px;
-      opacity: 0; transition: opacity 0.25s ease;
+      opacity: 0; visibility: hidden; pointer-events: none;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
     }
-    .footer-work-nav[hidden] { display: none; }
-    .footer-work-nav:not([hidden]) { opacity: 1; }
+    .footer-work-nav.is-shown { opacity: 1; visibility: visible; pointer-events: auto; }
     .footer-work-link {
       font-family: var(--mono); font-weight: 600; font-size: 0.85rem; color: var(--fg);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -1061,7 +1080,7 @@
       <a class="footer-resume-link" href="resume.html">Resume &rarr;</a>
     </div>
   </div>
-  <div class="footer-work-nav" id="footer-work-nav" hidden>
+  <div class="footer-work-nav" id="footer-work-nav">
     <a class="footer-work-link" id="footer-work-link" href="#" target="_blank" rel="noopener"></a>
     <div class="carousel-controls">
       <button type="button" class="carousel-arrow" id="live-apps-prev" aria-label="Previous app">&larr;</button>
@@ -1886,8 +1905,8 @@
     function applyMagnetized(on) {
       if (on === magnetized) return;
       magnetized = on;
-      if (footerDefault) footerDefault.hidden = magnetized;
-      if (footerWorkNav) footerWorkNav.hidden = !magnetized;
+      if (footerDefault) footerDefault.classList.toggle('is-away', magnetized);
+      if (footerWorkNav) footerWorkNav.classList.toggle('is-shown', magnetized);
       // Mobile only (gated in CSS): the header doesn't swap content anymore,
       // it collapses away entirely — the footer link above is now the one
       // place the app name lives, on every width.
@@ -1904,7 +1923,17 @@
       var snapT = null;
       var checkMagnetized = function() {
         var margin = parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
-        applyMagnetized(Math.abs(section.getBoundingClientRect().top - margin) < 10);
+        var dist = Math.abs(section.getBoundingClientRect().top - margin);
+        // Hysteresis, not one line: a chained scroll from an embed (see
+        // overscroll-behavior above — belt-and-suspenders, iOS chaining
+        // isn't reliably stoppable from the parent alone) or ordinary
+        // scroll noise can nudge dist by a few px without real intent to
+        // leave the magnetized rest position. One 10px threshold flips
+        // state on that noise every ~80ms tick — that flip (footer swap,
+        // header collapse, card resync) WAS the reported "jiggle."
+        // Entering and leaving now need different distances so jitter near
+        // the boundary can't oscillate it.
+        applyMagnetized(magnetized ? dist < 32 : dist < 10);
       };
       window.addEventListener('scroll', function() {
         if (snapT) clearTimeout(snapT);
