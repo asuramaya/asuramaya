@@ -1672,6 +1672,29 @@
     var section  = document.getElementById('work');
     if (!track || !prev || !next || !dotsBox) return;
 
+    // The real bug behind "clipped on load, right edge cropped": overflow:hidden
+    // clips PAINTING, it does not disable SCROLLING — a viewport can still be
+    // scrolled programmatically, and browsers auto-scroll a scrollable ancestor
+    // to reveal a descendant that just received focus. A cross-origin embed
+    // grabbing focus on load (many apps do, for keyboard shortcuts) triggers
+    // exactly that, and the focus-scroll heuristic works off LAYOUT position —
+    // it doesn't know the active card is already correctly placed by `transform`
+    // — so it nudges viewport.scrollLeft to "fix" something that wasn't broken,
+    // shifting the visible window and cropping the active card's right edge by
+    // however far it scrolled. Confirmed by hand: viewport.scrollLeft drifted to
+    // a nonzero value with the transform untouched, and zeroing it snapped the
+    // active card back to a perfect edge-to-edge fit. This carousel is 100%
+    // transform-driven and never wants native scroll, so any drift is always
+    // wrong — stamp it back to 0 the instant it happens.
+    if (viewport) {
+      viewport.addEventListener('scroll', function() {
+        if (viewport.scrollLeft || viewport.scrollTop) {
+          viewport.scrollLeft = 0;
+          viewport.scrollTop = 0;
+        }
+      });
+    }
+
     // One card per app, from the same LIVE_APPS array the old tabs read from
     // — add an app here and a card appears automatically. The card is JUST
     // the window now: no label, no "open directly" line eating vertical
