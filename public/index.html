@@ -485,12 +485,27 @@
     .live-app-frame-wrap {
       position: relative;
       border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
-      background: var(--bg-2); height: min(88vh, 840px);
+      background: var(--bg-2);
+      /* --live-app-h is measured in JS from the ACTUAL header/footer chrome
+         (syncCardHeight()) — a flat vh guess doesn't know how tall that
+         chrome really is, so the window either falls short of the true
+         space between them (a dead gap to the footer, which then reads as
+         controlling something else) or runs past it (forcing a scroll
+         inside Work before the footer's own controls are even reachable).
+         min(88vh,840px) only survives as the no-JS fallback. */
+      height: var(--live-app-h, min(88vh, 840px));
       touch-action: pan-y; /* belt-and-suspenders against stray horizontal
         touch pan on iOS Safari, on top of the width fix above */
       /* The card is now JUST this box — no label, no foot line inside it —
          so the window claims essentially the whole reclaimed vertical room. */
     }
+    /* Inert by default (zoom omitted or 1) — a card whose app needs more
+       breathing room than its own responsive breakpoints give it (e.g. a
+       dense fixed-layout dashboard, not a reflowing page) gets an inline
+       transform:scale()+oversized width/height here (see initLiveApps()),
+       scaling the whole iframe DOWN visually while giving its document MORE
+       effective CSS pixels to lay out into — a real zoom-out, not a crop. */
+    .live-app-iframe-scaler { width: 100%; height: 100%; }
     /* The embedded page is cross-origin — we can't restyle its own scrollbar,
        so its native one renders inside our box, stacked next to asuramaya's
        own page scrollbar ("double scrollbar"). Overscan the iframe by the
@@ -506,7 +521,7 @@
        touch scrolling pan sideways into that dead 20px strip. */
     .live-app-iframe { width: calc(100% + 20px); height: 100%; border: 0; display: block; }
     @media (max-width: 700px) {
-      .live-app-frame-wrap { height: 74vh; }
+      .live-app-frame-wrap { height: var(--live-app-h, 74vh); }
       .live-app-iframe { width: 100%; }
       /* The breakout padding (max(16px, ...)) never got zeroed here like the
          modal's equivalent already is — a real 32px-total width loss on top
@@ -1650,7 +1665,11 @@
   // and a card appears in the carousel automatically.
   var LIVE_APPS = [
     { key: 'hector-vector', label: 'hector-vector', url: 'https://hector-vector.com' },
-    { key: 'handlingtheloop', label: 'handlingtheloop', url: 'https://handlingtheloop.com' },
+    // zoom: a fixed-layout dashboard UI (deck/EQ/pads) that doesn't reflow
+    // like a normal page, so a short embed window just crops it instead of
+    // shrinking it. 0.8 is a first guess, not a measured constant — nudge it
+    // if the mixer still feels cramped or ends up too small to read.
+    { key: 'handlingtheloop', label: 'handlingtheloop', url: 'https://handlingtheloop.com', zoom: 0.8 },
     // cultural-infrastructure pulled 2026-07-19 (frame-ancestors/X-Frame-Options still
     // blocking as of that date) — re-add once it stops refusing to be framed.
     // monsterhouse.live (apex) embeds the cookie-free marketing/showcase build.
@@ -1714,9 +1733,20 @@
     // (handlingtheloop) would otherwise risk showing two simultaneous "peers"
     // of itself if a neighbor warmed up in the background.
     track.innerHTML = LIVE_APPS.map(function(app) {
+      // zoom < 1: scale the iframe DOWN visually while blowing its box UP by
+      // the inverse factor, so its document gets more effective CSS pixels
+      // to lay out into (genuinely more content visible, not just shrunk-
+      // and-cropped) while still landing flush with frame-wrap after the
+      // transform. transform-origin 0 0 keeps that landing exact.
+      var zoom = (app.zoom > 0 && app.zoom < 1) ? app.zoom : 1;
+      var scalerStyle = zoom !== 1
+        ? ' style="transform:scale(' + zoom + ');transform-origin:0 0;width:' + (100 / zoom).toFixed(3) + '%;height:' + (100 / zoom).toFixed(3) + '%;"'
+        : '';
       return '<article class="live-app-card" data-key="' + escape(app.key) + '">' +
           '<div class="live-app-frame-wrap">' +
-            '<iframe class="live-app-iframe" title="' + escape(app.label) + ' — live" loading="lazy" allowfullscreen src="' + app.url + '"></iframe>' +
+            '<div class="live-app-iframe-scaler"' + scalerStyle + '>' +
+              '<iframe class="live-app-iframe" title="' + escape(app.label) + ' — live" loading="lazy" allowfullscreen src="' + app.url + '"></iframe>' +
+            '</div>' +
             '<button type="button" class="live-app-expand" aria-label="Expand" title="Expand">' +
               '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5a2 2 0 0 0-2 2v4M15 3h4a2 2 0 0 1 2 2v4M21 15v4a2 2 0 0 1-2 2h-4M3 15v4a2 2 0 0 0 2 2h4"/></svg>' +
             '</button>' +
@@ -1762,6 +1792,10 @@
           footerWorkNav.hidden = !entry.isIntersecting;
           if (headerWorkLink) headerWorkLink.hidden = !entry.isIntersecting;
         });
+        // The default vs. work-nav chrome can differ in height by a few px —
+        // re-measure so the window keeps fitting exactly what's actually
+        // reserved for it, not whatever was reserved a swap ago.
+        syncCardHeight();
       }, { threshold: 0.25 });
       footerSwap.observe(section);
     }
@@ -1818,30 +1852,15 @@
       return (cards[0] && cards[0].getBoundingClientRect().width) || viewport.clientWidth || track.clientWidth || 1;
     }
 
-    // Mobile-reported bug (persisted across a cache-busting incognito test,
-    // so not a caching artifact): the embedded windows clip on both edges.
-    // Desktop is confirmed working, so this is scoped to narrow widths only.
-    // Two JS-measured, cascade-independent fixes rather than a fourth guess
-    // at which vw/%/flex layer is wrong:
-    //
-    // (1) syncBreakout — .live-app-carousel's 100vw breakout and its
-    // calc(50% - 50vw) margins both depend on `vw`. They're internally
-    // consistent (same vw value feeds both), so in THEORY they can't
-    // mismatch — but that's exactly the reasoning that missed the last two
-    // bugs in this chain. Deriving the same breakout from two directly
-    // measured rects (document.documentElement.clientWidth for true
-    // viewport width, a same-page .wrap's real getBoundingClientRect() for
-    // where the column would sit unbroken) removes vw from the computation
-    // entirely, so it can't be the mismatch even in principle.
-    //
-    // (2) syncFrameSize — cross-origin iframes inside a transform-animated
-    // ancestor (.carousel-track slides via translateX) have a known class of
-    // mobile-Safari bug where the iframe's composited size lags or diverges
-    // from its CSS box after a resize/transform, independent of whether the
-    // CSS math itself is correct. Stamping an explicit measured pixel width
-    // and height onto the iframe (from its own wrap's real rect) sidesteps
-    // that class of bug too, the same way stepWidth() already sidesteps the
-    // transform-percentage bug by measuring instead of trusting the cascade.
+    // .live-app-carousel's 100vw breakout and its calc(50% - 50vw) margins
+    // both depend on `vw`. They're internally consistent (same vw value
+    // feeds both), so in THEORY they can't mismatch — but that's exactly the
+    // reasoning that missed the last two bugs in this chain. Deriving the
+    // same breakout from two directly measured rects
+    // (document.documentElement.clientWidth for true viewport width, a
+    // same-page .wrap's real getBoundingClientRect() for where the column
+    // would sit unbroken) removes vw from the computation entirely, so it
+    // can't be the mismatch even in principle.
     function syncBreakout() {
       var wrapEl = carousel && carousel.closest('.wrap');
       if (!wrapEl || !window.matchMedia('(max-width: 700px)').matches) {
@@ -1864,31 +1883,34 @@
       carousel.style.marginRight = (-(vw - naturalRight)) + 'px';
     }
 
-    function syncFrameSize() {
-      var narrow = window.matchMedia('(max-width: 700px)').matches;
-      if (!narrow) {
-        for (var j = 0; j < cards.length; j++) {
-          var f = cards[j].querySelector('.live-app-iframe');
-          if (f) { f.style.width = ''; f.style.height = ''; }
-        }
-        return;
-      }
-      var refWrap = cards[0] && cards[0].querySelector('.live-app-frame-wrap');
-      if (!refWrap) return;
-      var r = refWrap.getBoundingClientRect();
-      if (r.width <= 0 || r.height <= 0) return;
-      for (var i = 0; i < cards.length; i++) {
-        var frame = cards[i].querySelector('.live-app-iframe');
-        if (frame) { frame.style.width = r.width + 'px'; frame.style.height = r.height + 'px'; }
-      }
+    // The window's height used to be a flat vh guess, floating independent
+    // of where the header/footer chrome actually sit — on plenty of real
+    // viewports that either fell short of the true gap between them (a dead
+    // stretch of the NEXT section peeking through before the footer, which
+    // then reads as controlling something that's scrolled out of view) or
+    // ran past it. Measuring the chrome's real height and sizing the window
+    // to what's actually left makes the active card fill the screen between
+    // them — the footer's controls sit right against what they control, and
+    // reaching Work never requires scrolling past it to see the footer.
+    // Clamped so a very short viewport (landscape phone) still gets a usable
+    // window, and a very tall one doesn't blow the embed up past reason.
+    function syncCardHeight() {
+      if (!carousel) return;
+      var headerEl = document.getElementById('site-header');
+      var footerEl = document.getElementById('site-footer');
+      var headerH = headerEl ? headerEl.getBoundingClientRect().height : 0;
+      var footerH = footerEl ? footerEl.getBoundingClientRect().height : 0;
+      var avail = window.innerHeight - headerH - footerH - 32;
+      avail = Math.max(360, Math.min(avail, 900));
+      carousel.style.setProperty('--live-app-h', avail + 'px');
     }
 
     function go(i) {
       idx = ((i % total) + total) % total;
       syncBreakout();
+      syncCardHeight();
       track.style.transform = 'translateX(-' + (idx * stepWidth()) + 'px)';
       fitHeight();
-      syncFrameSize();
       for (var k = 0; k < dots.length; k++) {
         if (k === idx) dots[k].setAttribute('aria-current', 'true');
         else dots[k].removeAttribute('aria-current');
