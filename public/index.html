@@ -37,7 +37,12 @@
       --sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
+    /* proximity, not mandatory: a gentle magnet, not a rail — it only pulls
+       when a scroll ends already close to #work's own snap point (below),
+       normal scrolling everywhere else on the page is untouched. This is
+       the "settles into place without fiddling" behavior for Work
+       specifically; nothing else opts in. */
+    html { scroll-behavior: smooth; scroll-snap-type: y proximity; }
     body {
       background: var(--bg); color: var(--fg);
       font-family: var(--sans); font-size: 16px; line-height: 1.65;
@@ -444,6 +449,12 @@
        simultaneous "peers" of itself). No native scrollbar: navigation is
        transform-driven (drag/arrows/dots), same as Activity, not
        overflow-x:auto, so there's nothing for a scrollbar to attach to. */
+    /* scroll-snap-align pairs with html's proximity snapping above — landing
+       a scroll near Work gently settles it flush under the sticky header
+       instead of leaving it a few px off in either direction. scroll-margin
+       -top reserves room for that header (~55px measured, rounded up) so
+       the snap point sits BELOW it, not underneath it. */
+    #work { scroll-snap-align: start; scroll-margin-top: 64px; }
     /* Breaks OUT of .wrap's var(--max) column — apps get the room a text
        column was never sized for. Full 100vw so it's a true edge-relative
        breakout (not just "somewhat wider"), then padding pulls the actual
@@ -486,26 +497,16 @@
       position: relative;
       border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
       background: var(--bg-2);
-      /* --live-app-h is measured in JS from the ACTUAL header/footer chrome
-         (syncCardHeight()) — a flat vh guess doesn't know how tall that
-         chrome really is, so the window either falls short of the true
-         space between them (a dead gap to the footer, which then reads as
-         controlling something else) or runs past it (forcing a scroll
-         inside Work before the footer's own controls are even reachable).
+      /* Height is set per-card, inline, by syncCardHeight() — see its
+         comment in initLiveApps() for the full reasoning (chrome-aware AND
+         aspect-aware, continuous across the iPhone-to-4K range). This
          min(88vh,840px) only survives as the no-JS fallback. */
-      height: var(--live-app-h, min(88vh, 840px));
+      height: min(88vh, 840px);
       touch-action: pan-y; /* belt-and-suspenders against stray horizontal
         touch pan on iOS Safari, on top of the width fix above */
       /* The card is now JUST this box — no label, no foot line inside it —
          so the window claims essentially the whole reclaimed vertical room. */
     }
-    /* Inert by default (zoom omitted or 1) — a card whose app needs more
-       breathing room than its own responsive breakpoints give it (e.g. a
-       dense fixed-layout dashboard, not a reflowing page) gets an inline
-       transform:scale()+oversized width/height here (see initLiveApps()),
-       scaling the whole iframe DOWN visually while giving its document MORE
-       effective CSS pixels to lay out into — a real zoom-out, not a crop. */
-    .live-app-iframe-scaler { width: 100%; height: 100%; }
     /* The embedded page is cross-origin — we can't restyle its own scrollbar,
        so its native one renders inside our box, stacked next to asuramaya's
        own page scrollbar ("double scrollbar"). Overscan the iframe by the
@@ -521,7 +522,7 @@
        touch scrolling pan sideways into that dead 20px strip. */
     .live-app-iframe { width: calc(100% + 20px); height: 100%; border: 0; display: block; }
     @media (max-width: 700px) {
-      .live-app-frame-wrap { height: var(--live-app-h, 74vh); }
+      .live-app-frame-wrap { height: 74vh; }
       .live-app-iframe { width: 100%; }
       /* The breakout padding (max(16px, ...)) never got zeroed here like the
          modal's equivalent already is — a real 32px-total width loss on top
@@ -1665,11 +1666,11 @@
   // and a card appears in the carousel automatically.
   var LIVE_APPS = [
     { key: 'hector-vector', label: 'hector-vector', url: 'https://hector-vector.com' },
-    // zoom: a fixed-layout dashboard UI (deck/EQ/pads) that doesn't reflow
-    // like a normal page, so a short embed window just crops it instead of
-    // shrinking it. 0.8 is a first guess, not a measured constant — nudge it
-    // if the mixer still feels cramped or ends up too small to read.
-    { key: 'handlingtheloop', label: 'handlingtheloop', url: 'https://handlingtheloop.com', zoom: 0.8 },
+    // maxAspect: a fixed deck/EQ/pad layout, not a page that reflows — it
+    // was tuned for real widescreen-ish devices, so the fix isn't to fight
+    // it with a CSS zoom hack, it's to never hand it a window shaped
+    // nothing like what it was tuned for. See syncCardHeight()'s comment.
+    { key: 'handlingtheloop', label: 'handlingtheloop', url: 'https://handlingtheloop.com', maxAspect: 0.65 },
     // cultural-infrastructure pulled 2026-07-19 (frame-ancestors/X-Frame-Options still
     // blocking as of that date) — re-add once it stops refusing to be framed.
     // monsterhouse.live (apex) embeds the cookie-free marketing/showcase build.
@@ -1733,20 +1734,9 @@
     // (handlingtheloop) would otherwise risk showing two simultaneous "peers"
     // of itself if a neighbor warmed up in the background.
     track.innerHTML = LIVE_APPS.map(function(app) {
-      // zoom < 1: scale the iframe DOWN visually while blowing its box UP by
-      // the inverse factor, so its document gets more effective CSS pixels
-      // to lay out into (genuinely more content visible, not just shrunk-
-      // and-cropped) while still landing flush with frame-wrap after the
-      // transform. transform-origin 0 0 keeps that landing exact.
-      var zoom = (app.zoom > 0 && app.zoom < 1) ? app.zoom : 1;
-      var scalerStyle = zoom !== 1
-        ? ' style="transform:scale(' + zoom + ');transform-origin:0 0;width:' + (100 / zoom).toFixed(3) + '%;height:' + (100 / zoom).toFixed(3) + '%;"'
-        : '';
       return '<article class="live-app-card" data-key="' + escape(app.key) + '">' +
           '<div class="live-app-frame-wrap">' +
-            '<div class="live-app-iframe-scaler"' + scalerStyle + '>' +
-              '<iframe class="live-app-iframe" title="' + escape(app.label) + ' — live" loading="lazy" allowfullscreen src="' + app.url + '"></iframe>' +
-            '</div>' +
+            '<iframe class="live-app-iframe" title="' + escape(app.label) + ' — live" loading="lazy" allowfullscreen src="' + app.url + '"></iframe>' +
             '<button type="button" class="live-app-expand" aria-label="Expand" title="Expand">' +
               '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5a2 2 0 0 0-2 2v4M15 3h4a2 2 0 0 1 2 2v4M21 15v4a2 2 0 0 1-2 2h-4M3 15v4a2 2 0 0 0 2 2h4"/></svg>' +
             '</button>' +
@@ -1883,32 +1873,40 @@
       carousel.style.marginRight = (-(vw - naturalRight)) + 'px';
     }
 
-    // The window's height used to be a flat vh guess, floating independent
-    // of where the header/footer chrome actually sit — on plenty of real
-    // viewports that either fell short of the true gap between them (a dead
-    // stretch of the NEXT section peeking through before the footer, which
-    // then reads as controlling something that's scrolled out of view) or
-    // ran past it. Measuring the chrome's real height and sizing the window
-    // to what's actually left makes the active card fill the screen between
-    // them — the footer's controls sit right against what they control, and
-    // reaching Work never requires scrolling past it to see the footer.
-    // No upper clamp: a hardcoded "that's tall enough" cap on a genuinely
-    // tall viewport just reintroduces the exact same dead-gap-to-the-footer
-    // this function exists to remove — caught that on a first pass at 900px,
-    // on a 2186px-tall test viewport it still left over 1100px of empty
-    // space above the footer. "Adaptive" means actually filling the
-    // available space, not guessing a second constant instead of the first.
-    // Only a floor, so a very short viewport (landscape phone) still gets a
-    // usable window.
+    // A flat vh guess doesn't know where the header/footer chrome actually
+    // sit (footer disconnected from the window it controls on plenty of
+    // real viewports) — fixed by measuring them and filling exactly the gap
+    // between. But filling that WHOLE gap is still one number for every
+    // card: on a 4K monitor the gap is enormous, and filling it completely
+    // turns a widescreen mixer UI into a tall column its own responsive
+    // breakpoints were never tuned for — "the embedded pages already handle
+    // this, painfully tuned," but tuned for real device shapes, not
+    // whatever arbitrary rectangle our chrome happens to leave over. Each
+    // card now gets the SMALLER of two continuous constraints: never taller
+    // than the real header/footer gap (keeps the footer fix), and never
+    // taller than its own maxAspect x its current width (keeps it looking
+    // like a device/monitor shape it was actually designed for). Both a
+    // phone and a 4K screen land somewhere sensible because both
+    // constraints scale smoothly with the real viewport instead of jumping
+    // at a breakpoint. No upper clamp on `avail` itself — a hardcoded "tall
+    // enough" cap reintroduces the footer gap on a big enough screen
+    // (caught at 900px on a 2186px-tall viewport: 1100px of dead space).
+    var DEFAULT_MAX_ASPECT = 1.15; // height <= 1.15x width unless an app overrides it
     function syncCardHeight() {
-      if (!carousel) return;
+      if (!carousel || !cards.length) return;
       var headerEl = document.getElementById('site-header');
       var footerEl = document.getElementById('site-footer');
       var headerH = headerEl ? headerEl.getBoundingClientRect().height : 0;
       var footerH = footerEl ? footerEl.getBoundingClientRect().height : 0;
-      var avail = window.innerHeight - headerH - footerH - 32;
-      avail = Math.max(360, avail);
-      carousel.style.setProperty('--live-app-h', avail + 'px');
+      var avail = Math.max(360, window.innerHeight - headerH - footerH - 32);
+      var cardWidth = stepWidth();
+      for (var i = 0; i < cards.length; i++) {
+        var app = LIVE_APPS[i];
+        var maxAspect = (app && app.maxAspect) || DEFAULT_MAX_ASPECT;
+        var h = Math.max(320, Math.min(avail, cardWidth * maxAspect));
+        var wrap = cards[i].querySelector('.live-app-frame-wrap');
+        if (wrap) wrap.style.height = h + 'px';
+      }
     }
 
     function go(i) {
