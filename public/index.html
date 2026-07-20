@@ -65,7 +65,18 @@
     h1, h2, h3 { font-family: var(--mono); font-weight: 700; letter-spacing: -0.01em; }
 
     /* Topbar */
-    .topbar { position: sticky; top: 0; z-index: 10; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+    .topbar { position: sticky; top: 0; z-index: 10; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); transition: max-height 0.3s ease, border-color 0.3s ease; max-height: 200px; }
+    /* Mobile only, while magnetized on an app (see checkMagnetized() in
+       initLiveApps()): the header doesn't swap to show the app name
+       anymore, it just goes away — the name now lives in the footer
+       alongside the arrows (see .footer-work-link below), so nothing is
+       lost, and the whole header row goes back to the embed. max-height
+       collapse (not display:none) so it's an animated retreat, not a
+       snap, and overflow:hidden clips its still-full-size .wrap so
+       nothing inside needs its own separate hiding. */
+    @media (max-width: 700px) {
+      .topbar.work-magnetized { max-height: 0; overflow: hidden; border-color: transparent; }
+    }
     .topbar .wrap { display: flex; align-items: center; justify-content: space-between; padding-top: 14px; padding-bottom: 14px; }
     .brand-group { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
     .brand { font-family: var(--mono); font-size: 1rem; font-weight: 700; color: var(--fg); letter-spacing: 0.02em; }
@@ -809,14 +820,19 @@
     }
 
     /* The fixed footer chin doubles as the Work carousel's showcase chrome
-       (project name + nav) while Work is in view — always on screen
+       (project name + nav) while Work is MAGNETIZED — always on screen
        regardless of scroll position, so it doesn't cost the carousel its OWN
        dedicated row for this (that space goes back to the app window
        instead). Same breakout formula as .live-app-carousel so it lands
-       under its edges. Desktop only: on mobile the header takes this role
-       (see .header-work-link below) and the footer keeps just the nav
-       controls, since there isn't room on a phone for both header AND
-       footer to carry the project name without it feeling redundant. */
+       under its edges. Used to be desktop-only, with the header taking this
+       role on mobile instead — that meant splitting the same info across
+       BOTH header and footer, and it made the "which state am I in" problem
+       worse: real device screenshots showed the header already announcing
+       an app name while the section below was still mostly bio text, or
+       already mostly Experience. Now the footer carries the name on every
+       width, and mobile's header just collapses instead of swapping (see
+       .topbar.work-magnetized) — one source of truth for "which app," and
+       a whole reclaimed row on phones besides. */
     #footer-default { transition: opacity 0.25s ease; }
     #footer-default[hidden] { display: none; }
     .footer-work-nav {
@@ -844,26 +860,15 @@
     }
     .footer-work-link:hover { color: var(--accent); text-decoration: none; }
     .footer-work-nav .carousel-controls { justify-self: center; }
-
-    /* Mobile: the header (sticky, always on screen) takes the showcase role
-       instead of the footer — the project name doubles as the "open it"
-       link, no separate line needed. :has() lets the swap stay pure CSS,
-       driven by the SAME hidden-attribute toggle the footer elements use. */
-    .header-work-link { display: none; }
-    .header-work-link[hidden] { display: none !important; }
     @media (max-width: 700px) {
-      .footer-work-link { display: none; }  /* header owns this role here */
-      header:has(.header-work-link:not([hidden])) .brand-group,
-      header:has(.header-work-link:not([hidden])) nav { display: none; }
-      .header-work-link:not([hidden]) {
-        /* center, not space-between — the name+arrow read as one label, not
-           two things pinned to opposite edges of the header. */
-        display: flex; align-items: center; justify-content: center; gap: 6px;
-        width: 100%; font-family: var(--mono); font-weight: 600; font-size: 0.92rem;
-        color: var(--fg); text-decoration: none;
-      }
-      .header-work-link:not([hidden])::after { content: '↗'; color: var(--fg-mute); font-size: 0.85rem; }
-      .header-work-link:not([hidden]):hover { color: var(--accent); }
+      /* The 3-column centering grid assumes room to spare either side of
+         the controls — a phone doesn't have it once the link is sharing
+         the row too. Plain space-between: name gets what's left after the
+         controls claim what they need, still truncates via ellipsis if
+         that's tight. First pass; revisit if it reads as cramped. */
+      .footer-work-nav { display: flex; justify-content: space-between; }
+      .footer-work-link { justify-self: unset; flex: 1 1 auto; min-width: 0; }
+      .footer-work-nav .carousel-controls { justify-self: unset; flex: 0 0 auto; }
     }
 
     ::selection { background: var(--accent); color: var(--bg); }
@@ -894,7 +899,6 @@
       <a href="resume.html">Resume</a>
       <a class="cta" href="https://github.com/asuramaya">GitHub →</a>
     </nav>
-    <a class="header-work-link" id="header-work-link" href="#" target="_blank" rel="noopener" hidden></a>
   </div>
 </header>
 
@@ -1840,28 +1844,51 @@
       carousel.classList.add('is-visible');
     }
 
-    // The fixed footer chin (desktop) / header chin (mobile — CSS decides
-    // which one actually shows, both just toggle [hidden] identically here)
-    // doubles as the carousel's showcase chrome while Work is actually in
-    // view, and reverts otherwise — same IntersectionObserver pattern as the
-    // reveal above, just toggling instead of one-shot.
+    // The fixed footer chin doubles as the carousel's showcase chrome, but
+    // only while Work is MAGNETIZED — actually snapped to its scroll-snap
+    // resting position (#work's scroll-snap-align/scroll-margin-top), not
+    // just "partially visible." The old IntersectionObserver(threshold:0.25)
+    // swapped chrome across a much wider window than that, and real device
+    // screenshots caught the result: the app name showing while the bio
+    // above or Experience below was what actually dominated the screen, a
+    // confusing half state neither "in Work" nor "not in Work." Tying the
+    // swap to the exact geometry the browser itself uses to decide "this is
+    // magnetized" removes the ambiguity outright — checked on a debounced
+    // scroll rather than IntersectionObserver, since what matters here is
+    // the precise settled position, not a visibility ratio.
     var footerDefault = document.getElementById('footer-default');
     var footerWorkNav = document.getElementById('footer-work-nav');
     var footerWorkLink = document.getElementById('footer-work-link');
-    var headerWorkLink = document.getElementById('header-work-link');
-    if ('IntersectionObserver' in window && footerDefault && footerWorkNav && section) {
-      var footerSwap = new IntersectionObserver(function(entries) {
-        entries.forEach(function(entry) {
-          footerDefault.hidden = entry.isIntersecting;
-          footerWorkNav.hidden = !entry.isIntersecting;
-          if (headerWorkLink) headerWorkLink.hidden = !entry.isIntersecting;
-        });
-        // The default vs. work-nav chrome can differ in height by a few px —
-        // re-measure so the window keeps fitting exactly what's actually
-        // reserved for it, not whatever was reserved a swap ago.
-        syncCardHeight();
-      }, { threshold: 0.25 });
-      footerSwap.observe(section);
+    var headerEl = document.getElementById('site-header');
+    var magnetized = false;
+    function applyMagnetized(on) {
+      if (on === magnetized) return;
+      magnetized = on;
+      if (footerDefault) footerDefault.hidden = magnetized;
+      if (footerWorkNav) footerWorkNav.hidden = !magnetized;
+      // Mobile only (gated in CSS): the header doesn't swap content anymore,
+      // it collapses away entirely — the footer link above is now the one
+      // place the app name lives, on every width.
+      if (headerEl) headerEl.classList.toggle('work-magnetized', magnetized);
+      // The default vs. work-nav chrome (and the header's own collapse) can
+      // differ in height — re-measure so the window keeps fitting exactly
+      // what's actually reserved for it. The header's collapse is a 0.3s
+      // CSS transition, so the height just measured is mid-animation, not
+      // settled — catch the real end state once it's actually landed too.
+      syncCardHeight();
+      setTimeout(syncCardHeight, 320);
+    }
+    if (section) {
+      var snapT = null;
+      var checkMagnetized = function() {
+        var margin = parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
+        applyMagnetized(Math.abs(section.getBoundingClientRect().top - margin) < 10);
+      };
+      window.addEventListener('scroll', function() {
+        if (snapT) clearTimeout(snapT);
+        snapT = setTimeout(checkMagnetized, 80);
+      }, { passive: true });
+      checkMagnetized();
     }
 
     if (counter) {
@@ -2059,14 +2086,11 @@
         var curEl = counter.querySelector('.cur');
         if (curEl) curEl.textContent = idx + 1;
       }
-      // Snap the header/footer showcase chrome to the new active app in the
-      // same tick as the slide change — no separate transition to lag
-      // behind, it just reflects whatever's now in the window.
+      // Snap the footer showcase chrome to the new active app in the same
+      // tick as the slide change — no separate transition to lag behind,
+      // it just reflects whatever's now in the window.
       var app = LIVE_APPS[idx];
-      if (app) {
-        if (footerWorkLink) { footerWorkLink.href = app.url; footerWorkLink.textContent = app.label; }
-        if (headerWorkLink) { headerWorkLink.href = app.url; headerWorkLink.textContent = app.label; }
-      }
+      if (app && footerWorkLink) { footerWorkLink.href = app.url; footerWorkLink.textContent = app.label; }
     }
     function nextSlide() { go(idx + 1); }
     function prevSlide() { go(idx - 1); }
@@ -2132,9 +2156,9 @@
     var rT = null;
     window.addEventListener('resize', function() {
       if (rT) clearTimeout(rT);
-      rT = setTimeout(function() { go(idx); }, 120);
+      rT = setTimeout(function() { go(idx); if (checkMagnetized) checkMagnetized(); }, 120);
     });
-    window.addEventListener('load', function() { go(idx); });
+    window.addEventListener('load', function() { go(idx); if (checkMagnetized) checkMagnetized(); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function() { go(idx); });
     // Neither of those catches every way the carousel's real top can move —
     // #hero-stat starts empty and fills in later from its own independent
