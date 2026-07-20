@@ -473,7 +473,14 @@
       transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .live-app-carousel.is-visible { opacity: 1; transform: translateY(0); }
-    .live-app-carousel .carousel-track > .live-app-card { flex: 0 0 100%; min-width: 0; display: grid; gap: 12px; }
+    /* align-content:center pairs with syncCardHeight() giving every card the
+       SAME fixed height (the full available space) while each card's own
+       .live-app-frame-wrap can be shorter (aspect-capped apps) — so a
+       shorter window sits centered in that fixed slot instead of pinned to
+       the top. Swapping between a capped and an uncapped app then expands
+       or contracts from the middle in both directions, not just downward
+       from a fixed top edge. */
+    .live-app-carousel .carousel-track > .live-app-card { flex: 0 0 100%; min-width: 0; display: grid; align-content: center; gap: 12px; }
     /* Activity's shared .carousel-viewport pads 10px + bleeds -10px (net-zero
        width, just breathing room for its cards' own shadows/rounded corners
        against the overflow:hidden clip edge). live-app-frame-wrap already
@@ -500,8 +507,12 @@
       /* Height is set per-card, inline, by syncCardHeight() — see its
          comment in initLiveApps() for the full reasoning (chrome-aware AND
          aspect-aware, continuous across the iPhone-to-4K range). This
-         min(88vh,840px) only survives as the no-JS fallback. */
+         min(88vh,840px) only survives as the no-JS fallback. The transition
+         (paired with align-content:center above) is what makes swapping
+         between a capped and an uncapped app read as expanding/contracting
+         from the middle, not snapping instantly. */
       height: min(88vh, 840px);
+      transition: height 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
       touch-action: pan-y; /* belt-and-suspenders against stray horizontal
         touch pan on iOS Safari, on top of the width fix above */
       /* The card is now JUST this box — no label, no foot line inside it —
@@ -531,6 +542,7 @@
     }
     @media (prefers-reduced-motion: reduce) {
       .live-app-card { transition: opacity 0.25s ease !important; transform: none !important; opacity: 1 !important; }
+      .live-app-frame-wrap { transition: none !important; }
     }
 
     /* Expand affordance: restrained, low-contrast until you actually reach for it —
@@ -1673,6 +1685,11 @@
     // it with a CSS zoom hack, it's to never hand it a window shaped
     // nothing like what it was tuned for. See syncCardHeight()'s comment.
     { key: 'handlingtheloop', label: 'handlingtheloop', url: 'https://handlingtheloop.com', maxAspect: 0.65 },
+    // A dashboard of charts/metrics, not a scrolling page — same reasoning,
+    // a little more vertical room than the other two for stacked panels.
+    { key: 'heinrich', label: 'heinrich', url: 'https://hcirnieh.com/observatory/', maxAspect: 0.72 },
+    { key: 'decepticons', label: 'decepticons', url: 'https://decepticons.win/' },
+    { key: 'chronohorn', label: 'chronohorn', url: 'https://chronohorn.com/' },
     // cultural-infrastructure pulled 2026-07-19 (frame-ancestors/X-Frame-Options still
     // blocking as of that date) — re-add once it stops refusing to be framed.
     // monsterhouse.live (apex) embeds the cookie-free marketing/showcase build.
@@ -1682,12 +1699,7 @@
     // for no real gain (third-party cookies are blocked in Safari and being
     // phased out in Chrome anyway). Jenny's ruling; `appUrl` renders a plain
     // link instead of trying to frame it.
-    { key: 'monsterhouse', label: 'monsterhouse', url: 'https://monsterhouse.live/', appUrl: 'https://my.monsterhouse.live' },
-    { key: 'decepticons', label: 'decepticons', url: 'https://decepticons.win/' },
-    // A dashboard of charts/metrics, not a scrolling page — same reasoning,
-    // a little more vertical room than the other two for stacked panels.
-    { key: 'heinrich', label: 'heinrich', url: 'https://hcirnieh.com/observatory/', maxAspect: 0.72 },
-    { key: 'chronohorn', label: 'chronohorn', url: 'https://chronohorn.com/' }
+    { key: 'monsterhouse', label: 'monsterhouse', url: 'https://monsterhouse.live/', appUrl: 'https://my.monsterhouse.live' }
     // Framing checked clean (or fixed): handlingtheloop since 07-17, monsterhouse's
     // apex since 07-19 (Jenny dropped a flat X-Frame-Options: DENY in favor of
     // CSP frame-ancestors, which can actually express an allowlist), decepticons.win
@@ -1921,6 +1933,16 @@
         var h = Math.max(320, Math.min(avail, cardWidth * maxAspect));
         var wrap = cards[i].querySelector('.live-app-frame-wrap');
         if (wrap) wrap.style.height = h + 'px';
+        // The CARD itself (not the wrap) gets the full, constant `avail` —
+        // every card is the same fixed-height slot regardless of its own
+        // app's cap, and .live-app-card's align-content:center (CSS) puts a
+        // shorter wrap in the middle of that slot instead of pinned to its
+        // top. That's what makes swapping between a capped and an uncapped
+        // app expand/contract outward from the center rather than only
+        // growing downward — and it keeps the viewport (sized off the
+        // card, in fitHeight() below) constant too, so the footer never
+        // shifts as you swap between apps of different aspect.
+        cards[i].style.height = avail + 'px';
       }
     }
 
