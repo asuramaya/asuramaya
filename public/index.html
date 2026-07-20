@@ -455,6 +455,17 @@
        -top reserves room for that header (~55px measured, rounded up) so
        the snap point sits BELOW it, not underneath it. */
     #work { scroll-snap-align: start; scroll-margin-top: 64px; }
+    /* section's 56px top padding was sized as breathing room around a
+       heading — Work's own <h2> was dropped a while back (it was reading
+       as wasted space even then), so that padding has been pure dead
+       weight above the carousel ever since, just never reclaimed. Costs
+       nothing on desktop where there's room to spare; on a phone, where
+       syncCardHeight() is fighting for every px of the header-to-footer
+       gap, it was a real, visible chunk of blank space above the window —
+       confirmed on a real device screenshot. */
+    @media (max-width: 700px) {
+      #work { padding-top: 8px; }
+    }
     /* Breaks OUT of .wrap's var(--max) column — apps get the room a text
        column was never sized for. Full 100vw so it's a true edge-relative
        breakout (not just "somewhat wider"), then padding pulls the actual
@@ -518,6 +529,13 @@
       /* The card is now JUST this box — no label, no foot line inside it —
          so the window claims essentially the whole reclaimed vertical room. */
     }
+    /* Inert by default (100%/100%, no transform) — syncZoom() gives an app
+       an inline transform:scale() + inverse-sized box here on mobile when
+       LIVE_APPS says it needs one (see mobileZoom there): the iframe's
+       document gets more effective CSS pixels to lay out into, which reads
+       as the same "zoom out" a phone's own pinch-zoom or a desktop
+       browser's page-zoom would give it, not a crop. */
+    .live-app-iframe-scaler { width: 100%; height: 100%; }
     /* The embedded page is cross-origin — we can't restyle its own scrollbar,
        so its native one renders inside our box, stacked next to asuramaya's
        own page scrollbar ("double scrollbar"). Overscan the iframe by the
@@ -1684,7 +1702,13 @@
     // was tuned for real widescreen-ish devices, so the fix isn't to fight
     // it with a CSS zoom hack, it's to never hand it a window shaped
     // nothing like what it was tuned for. See syncCardHeight()'s comment.
-    { key: 'handlingtheloop', label: 'handlingtheloop', url: 'https://handlingtheloop.com', maxAspect: 0.65 },
+    // mobileZoom: the maxAspect fix earlier gave it room, but on a real
+    // phone its deck/EQ/pad layout still renders at a large, chunky scale
+    // (a lot of scrolling to see the whole mixer) — the operator's own
+    // description was literally the browser's own page-zoom/magnifier, so
+    // that's what this is: a real content-level zoom-out (see syncZoom()),
+    // not another aspect trick. 0.7 is a first guess, mobile only.
+    { key: 'handlingtheloop', label: 'handlingtheloop', url: 'https://handlingtheloop.com', maxAspect: 0.65, mobileZoom: 0.7 },
     // A dashboard of charts/metrics, not a scrolling page — same reasoning,
     // a little more vertical room than the other two for stacked panels.
     { key: 'heinrich', label: 'heinrich', url: 'https://hcirnieh.com/observatory/', maxAspect: 0.72 },
@@ -1752,7 +1776,9 @@
     track.innerHTML = LIVE_APPS.map(function(app) {
       return '<article class="live-app-card" data-key="' + escape(app.key) + '">' +
           '<div class="live-app-frame-wrap">' +
-            '<iframe class="live-app-iframe" title="' + escape(app.label) + ' — live" loading="lazy" allowfullscreen src="' + app.url + '"></iframe>' +
+            '<div class="live-app-iframe-scaler">' +
+              '<iframe class="live-app-iframe" title="' + escape(app.label) + ' — live" loading="lazy" allowfullscreen src="' + app.url + '"></iframe>' +
+            '</div>' +
             '<button type="button" class="live-app-expand" aria-label="Expand" title="Expand">' +
               '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5a2 2 0 0 0-2 2v4M15 3h4a2 2 0 0 1 2 2v4M21 15v4a2 2 0 0 1-2 2h-4M3 15v4a2 2 0 0 0 2 2h4"/></svg>' +
             '</button>' +
@@ -1958,10 +1984,39 @@
       }
     }
 
+    // Content-level zoom-out, mobile only, opt-in per app (mobileZoom in
+    // LIVE_APPS). maxAspect above solves ROOM — this solves SCALE: a
+    // fixed-layout app can have plenty of window and still render its own
+    // UI at a large, chunky size that eats the room in scrolling instead of
+    // showing more at once. Scaling the iframe down and inverse-sizing its
+    // box (so it lands flush after the transform) gives the embedded
+    // document more effective CSS pixels — literally the same trick a
+    // phone's pinch-zoom or a desktop browser's page-zoom uses.
+    function syncZoom() {
+      var narrow = window.matchMedia('(max-width: 700px)').matches;
+      for (var i = 0; i < cards.length; i++) {
+        var app = LIVE_APPS[i];
+        var scaler = cards[i].querySelector('.live-app-iframe-scaler');
+        if (!scaler) continue;
+        var z = (narrow && app && app.mobileZoom > 0 && app.mobileZoom < 1) ? app.mobileZoom : 1;
+        if (z === 1) {
+          scaler.style.transform = '';
+          scaler.style.width = '';
+          scaler.style.height = '';
+        } else {
+          scaler.style.transform = 'scale(' + z + ')';
+          scaler.style.transformOrigin = '0 0';
+          scaler.style.width = (100 / z).toFixed(3) + '%';
+          scaler.style.height = (100 / z).toFixed(3) + '%';
+        }
+      }
+    }
+
     function go(i) {
       idx = ((i % total) + total) % total;
       syncBreakout();
       syncCardHeight();
+      syncZoom();
       track.style.transform = 'translateX(-' + (idx * stepWidth()) + 'px)';
       fitHeight();
       for (var k = 0; k < dots.length; k++) {
