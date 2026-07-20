@@ -463,6 +463,13 @@
     }
     .live-app-carousel.is-visible { opacity: 1; transform: translateY(0); }
     .live-app-carousel .carousel-track > .live-app-card { flex: 0 0 100%; min-width: 0; display: grid; gap: 12px; }
+    /* Activity's shared .carousel-viewport pads 10px + bleeds -10px (net-zero
+       width, just breathing room for its cards' own shadows/rounded corners
+       against the overflow:hidden clip edge). live-app-frame-wrap already
+       does its own border-radius+overflow:hidden clipping, so that padding
+       layer buys nothing here — it's just one more percentage/margin pair
+       for a card width bug to hide in. Zeroed, not relied on. */
+    .live-app-carousel .carousel-viewport { padding: 0; margin: 0; }
     @media (prefers-reduced-motion: reduce) {
       .live-app-carousel { transition: opacity 0.25s ease !important; transform: none !important; opacity: 1 !important; }
     }
@@ -1779,10 +1786,77 @@
       return (cards[0] && cards[0].getBoundingClientRect().width) || viewport.clientWidth || track.clientWidth || 1;
     }
 
+    // Mobile-reported bug (persisted across a cache-busting incognito test,
+    // so not a caching artifact): the embedded windows clip on both edges.
+    // Desktop is confirmed working, so this is scoped to narrow widths only.
+    // Two JS-measured, cascade-independent fixes rather than a fourth guess
+    // at which vw/%/flex layer is wrong:
+    //
+    // (1) syncBreakout — .live-app-carousel's 100vw breakout and its
+    // calc(50% - 50vw) margins both depend on `vw`. They're internally
+    // consistent (same vw value feeds both), so in THEORY they can't
+    // mismatch — but that's exactly the reasoning that missed the last two
+    // bugs in this chain. Deriving the same breakout from two directly
+    // measured rects (document.documentElement.clientWidth for true
+    // viewport width, a same-page .wrap's real getBoundingClientRect() for
+    // where the column would sit unbroken) removes vw from the computation
+    // entirely, so it can't be the mismatch even in principle.
+    //
+    // (2) syncFrameSize — cross-origin iframes inside a transform-animated
+    // ancestor (.carousel-track slides via translateX) have a known class of
+    // mobile-Safari bug where the iframe's composited size lags or diverges
+    // from its CSS box after a resize/transform, independent of whether the
+    // CSS math itself is correct. Stamping an explicit measured pixel width
+    // and height onto the iframe (from its own wrap's real rect) sidesteps
+    // that class of bug too, the same way stepWidth() already sidesteps the
+    // transform-percentage bug by measuring instead of trusting the cascade.
+    function syncBreakout() {
+      var wrapEl = carousel && carousel.closest('.wrap');
+      if (!wrapEl || !window.matchMedia('(max-width: 700px)').matches) {
+        if (carousel) { carousel.style.width = ''; carousel.style.marginLeft = ''; carousel.style.marginRight = ''; }
+        return;
+      }
+      var vw = document.documentElement.clientWidth;
+      var wrapRect = wrapEl.getBoundingClientRect();
+      var wrapCS = window.getComputedStyle(wrapEl);
+      // The carousel's natural (no-breakout) left/right edges sit INSIDE
+      // .wrap's own padding, not at .wrap's border-box edge — missing this
+      // the first time round made syncBreakout compute a margin that was
+      // wrong by exactly .wrap's padding (24px each side), the same
+      // off-by-the-ancestor's-own-padding shape as the clientWidth bug
+      // stepWidth() already had to fix once.
+      var naturalLeft = wrapRect.left + (parseFloat(wrapCS.paddingLeft) || 0);
+      var naturalRight = wrapRect.right - (parseFloat(wrapCS.paddingRight) || 0);
+      carousel.style.width = vw + 'px';
+      carousel.style.marginLeft = (-naturalLeft) + 'px';
+      carousel.style.marginRight = (-(vw - naturalRight)) + 'px';
+    }
+
+    function syncFrameSize() {
+      var narrow = window.matchMedia('(max-width: 700px)').matches;
+      if (!narrow) {
+        for (var j = 0; j < cards.length; j++) {
+          var f = cards[j].querySelector('.live-app-iframe');
+          if (f) { f.style.width = ''; f.style.height = ''; }
+        }
+        return;
+      }
+      var refWrap = cards[0] && cards[0].querySelector('.live-app-frame-wrap');
+      if (!refWrap) return;
+      var r = refWrap.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+      for (var i = 0; i < cards.length; i++) {
+        var frame = cards[i].querySelector('.live-app-iframe');
+        if (frame) { frame.style.width = r.width + 'px'; frame.style.height = r.height + 'px'; }
+      }
+    }
+
     function go(i) {
       idx = ((i % total) + total) % total;
+      syncBreakout();
       track.style.transform = 'translateX(-' + (idx * stepWidth()) + 'px)';
       fitHeight();
+      syncFrameSize();
       for (var k = 0; k < dots.length; k++) {
         if (k === idx) dots[k].setAttribute('aria-current', 'true');
         else dots[k].removeAttribute('aria-current');
