@@ -492,6 +492,10 @@
     @media (max-width: 700px) {
       .live-app-frame-wrap { height: 74vh; }
       .live-app-iframe { width: 100%; }
+      /* The breakout padding (max(16px, ...)) never got zeroed here like the
+         modal's equivalent already is — a real 32px-total width loss on top
+         of whatever the actual clipping bug turns out to be. */
+      .live-app-carousel { padding-left: 0; padding-right: 0; }
     }
     @media (prefers-reduced-motion: reduce) {
       .live-app-card { transition: opacity 0.25s ease !important; transform: none !important; opacity: 1 !important; }
@@ -817,7 +821,7 @@
 <section class="hero" style="border-top: none;">
   <div class="wrap">
     <h1>asuramaya<span class="accent">.</span></h1>
-    <p class="name-line"><strong>Hector Chavez</strong><span class="sep">·</span><span class="role">IT &amp; infrastructure lead</span><span class="sep">·</span><span class="role">bilingual EN/ES</span></p>
+    <p class="name-line"><strong>Hector Chavez</strong><span class="sep">·</span><span class="role">IT &amp; infrastructure lead</span><span class="sep">·</span><span class="role">software engineer</span><span class="sep">·</span><span class="role">bilingual EN/ES</span></p>
     <p class="meta" id="hero-stat"></p>
     <p class="lede">
       I ran IT for a construction holding group managing over <strong>$3 billion in active real estate
@@ -1123,18 +1127,14 @@
       + '</a>';
   }
 
-  // "N shipping projects · last push Xh ago" — real numbers already computed
-  // for the carousel/feed, just surfaced where a visitor actually sees it
-  // first instead of buried at the bottom of the page.
+  // "last push Xh ago" — a real, already-computed number surfaced where a
+  // visitor actually sees it first. The repo count used to ride along here
+  // too ("N shipping projects") but read as padding, not information.
   function renderHeroStat(repos, items) {
     var el = document.getElementById('hero-stat');
     if (!el) return;
-    var count = repos ? repos.length : 0;
     var real = (items || []).filter(function(it) { return !isNoise(it.message); });
-    var parts = [];
-    if (count) parts.push('<span>' + count + ' shipping projects</span>');
-    if (real.length) parts.push('<span>last push ' + escape(relTime(real[0].date)) + '</span>');
-    el.innerHTML = parts.join('');
+    el.innerHTML = real.length ? '<span>last push ' + escape(relTime(real[0].date)) + '</span>' : '';
   }
 
   // Build cards from repo data, then (re)initialise media + carousel against
