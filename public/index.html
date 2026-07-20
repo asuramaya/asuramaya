@@ -470,6 +470,15 @@
        layer buys nothing here — it's just one more percentage/margin pair
        for a card width bug to hide in. Zeroed, not relied on. */
     .live-app-carousel .carousel-viewport { padding: 0; margin: 0; }
+    /* overflow:hidden clips PAINTING but still creates a scroll container —
+       one a cross-origin embed grabbing focus on load can drag via the
+       browser's own focus-scroll-into-view, which reasons about layout
+       position and is blind to the transform this carousel actually
+       positions cards with (see the scroll-listener note in initLiveApps()
+       for how this was confirmed). overflow:clip removes the scroll
+       container entirely — nothing to drag — so it's the real fix; the JS
+       listener stays as a fallback for browsers without clip support. */
+    .live-app-carousel .carousel-viewport { overflow: clip; }
     @media (prefers-reduced-motion: reduce) {
       .live-app-carousel { transition: opacity 0.25s ease !important; transform: none !important; opacity: 1 !important; }
     }
