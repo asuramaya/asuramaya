@@ -2133,6 +2133,20 @@
 
     function onPointerDown(e) {
       if (e.button !== undefined && e.button !== 0) return;
+      // Cross-origin iframes are NOT isolated from the parent for this —
+      // the <iframe> element itself is a normal, hit-testable node in THIS
+      // document, so a touch starting on an embed fires pointerdown here
+      // same as anything else (the earlier assumption that it wouldn't was
+      // wrong). setPointerCapture below then hijacks the ENTIRE gesture to
+      // the track, so a swipe meant to scroll the app instead drags the
+      // carousel — confirmed as the actual cause of two separate reports:
+      // "swiping leaks to the page and it jiggles/shakes" (the track
+      // rubber-banding back after a capture it was never supposed to get)
+      // and the recurring stuck-mid-slide visual corruption (the same
+      // capture ending ambiguously). Touch already only worked reliably via
+      // the arrows/dots per the comment above, so restricting the drag
+      // gesture to mouse/pen loses nothing and removes the hijack outright.
+      if (e.pointerType === 'touch') return;
       dragging = true; dragMoved = false; dragDeltaX = 0;
       dragStartX = e.clientX;
       viewportWidth = stepWidth(); // same measurement go() uses — see its comment above
