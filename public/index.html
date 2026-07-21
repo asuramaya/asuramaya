@@ -706,7 +706,11 @@
       border-radius: 10px;
       padding: 10px 20px 14px;
     }
-    .activity-list { list-style: none; display: grid; gap: 0; font-family: var(--mono); font-size: 0.88rem; }
+    /* Uncapped feed (every public repo's latest commit) was free to grow the
+       whole page tall — pin it to about 6 entries and let it scroll inside
+       its own box instead. overscroll-behavior stops a drag that reaches
+       the end of that inner scroll from chaining into the outer page. */
+    .activity-list { list-style: none; display: grid; gap: 0; font-family: var(--mono); font-size: 0.88rem; max-height: 620px; overflow-y: auto; overscroll-behavior: contain; }
     .activity-list li {
       display: grid;
       grid-template-columns: 22px 180px minmax(0, 1fr) 100px;
@@ -795,13 +799,18 @@
     .timeline .what strong { color: var(--fg); font-weight: 600; }
     .timeline .what .role { color: var(--fg-dim); display: block; font-size: 0.86rem; margin-top: 2px; }
     .skills { margin-top: 18px; display: grid; gap: 22px; }
-    .skills-group { display: grid; gap: 16px; }
-    .skills-group + .skills-group { padding-top: 20px; border-top: 1px dashed var(--line); }
-    .skills-group-label { font-family: var(--sans); font-size: 0.8rem; font-weight: 600; color: var(--fg-dim); }
-    .skills-row { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
-    .skills-label { font-family: var(--mono); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.16em; color: var(--accent); white-space: nowrap; }
     .skills-tags { display: flex; flex-wrap: wrap; gap: 6px; }
     .skills-tags span { padding: 3px 10px; border: 1px solid var(--line-2); border-radius: 4px; font-family: var(--mono); font-size: 0.74rem; color: var(--fg-dim); letter-spacing: 0.02em; }
+    /* Per-job skill tags, revealed in place instead of living in one
+       separate flat wall — same native <details> pattern as the project
+       rail's constellation rows, so a tool sits right next to the job that
+       actually used it. */
+    .xp-skills { margin-top: 10px; }
+    .xp-skills summary { cursor: pointer; list-style: none; font-family: var(--mono); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--fg-mute); }
+    .xp-skills summary::-webkit-details-marker { display: none; }
+    .xp-skills summary::before { content: '+ '; color: var(--accent); }
+    .xp-skills[open] summary::before { content: '– '; }
+    .xp-skills .skills-tags { margin-top: 8px; }
 
     /* Independent Engineering: a timeline rail instead of a flat tag cloud —
        each project keeps proximity + a shared domain color to the era it
@@ -895,7 +904,6 @@
     .xp-bullets li { position: relative; padding-left: 16px; font-size: 0.9rem; color: var(--fg-dim); line-height: 1.55; }
     .xp-bullets li::before { content: "▪"; position: absolute; left: 0; top: 3px; color: var(--accent); font-size: 0.7rem; }
     .xp-bullets li strong { color: var(--fg); font-weight: 600; }
-    .edu-lang { margin-top: 16px; display: grid; gap: 16px; }
     .resume-link {
       margin-top: 18px;
       display: inline-flex; align-items: center; gap: 10px;
@@ -1085,6 +1093,10 @@
               <li>Migrated legacy infrastructure to modern cloud identity and security on <strong>Microsoft Entra, Intune, and Defender</strong>.</li>
               <li>Built PowerShell and Python automation for user provisioning, license management, and ticket triage.</li>
             </ul>
+            <details class="xp-skills">
+              <summary>Skills &amp; tools</summary>
+              <div class="skills-tags"><span>Microsoft Entra ID</span><span>Active Directory</span><span>Intune (MDM)</span><span>Microsoft Purview</span><span>Microsoft Defender</span><span>Cisco DUO</span><span>Abnormal Security</span><span>Netskope SD-WAN</span><span>Windows</span><span>macOS</span><span>Linux</span><span>Microsoft 365</span><span>Cisco Meraki</span><span>Veeam</span><span>Citrix</span><span>Parallels</span><span>PowerShell</span><span>Python</span><span>Bash</span><span>PostgreSQL</span><span>Docker</span><span>GitHub Actions (CI/CD)</span><span>Mitel</span><span>RingCentral</span></div>
+            </details>
           </div>
           <div class="xp">
             <div class="xp-head">
@@ -1093,6 +1105,10 @@
             </div>
             <div class="xp-role">IT Support</div>
             <p class="xp-scope">Endpoint support and device configuration for a national homebuilder operating ~90 offices across roughly 20 U.S. states.</p>
+            <details class="xp-skills">
+              <summary>Skills &amp; tools</summary>
+              <div class="skills-tags"><span>Windows</span><span>Microsoft 365</span><span>Zendesk</span></div>
+            </details>
           </div>
           <div class="xp">
             <div class="xp-head">
@@ -1107,25 +1123,15 @@
       </div>
       <div class="bg-card">
         <span class="mini-label">Skills</span>
-        <!-- Rendered live from resume.html; the markup below is the no-JS fallback. -->
+        <!-- Enterprise IT tools now live inline on the jobs that used them
+             (see .xp-skills above), not a separate flat list — this card is
+             just the Software & AI project rail. Rendered live from
+             resume.html for Experience; the rail below is static, hand-
+             curated data (renderProjRail), not resume-derived. -->
         <div id="skills-list" class="skills">
-          <div class="skills-group">
-            <span class="skills-group-label">Enterprise IT</span>
-            <div class="skills-row"><span class="skills-label">Identity &amp; Security</span><div class="skills-tags"><span>Microsoft Entra ID</span><span>Active Directory</span><span>Intune (MDM)</span><span>Microsoft Purview</span><span>Microsoft Defender</span><span>Cisco DUO</span><span>Abnormal Security</span><span>Netskope SD-WAN</span></div></div>
-            <div class="skills-row"><span class="skills-label">Infrastructure &amp; Endpoints</span><div class="skills-tags"><span>Windows</span><span>macOS</span><span>Linux</span><span>Microsoft 365</span><span>Cisco Meraki</span><span>Veeam</span><span>Citrix</span><span>Parallels</span></div></div>
-            <div class="skills-row"><span class="skills-label">Automation &amp; DevOps</span><div class="skills-tags"><span>PowerShell</span><span>Python</span><span>Bash</span><span>PostgreSQL</span><span>Docker</span><span>GitHub Actions (CI/CD)</span></div></div>
-            <div class="skills-row"><span class="skills-label">Collaboration &amp; Service Desk</span><div class="skills-tags"><span>Mitel</span><span>RingCentral</span><span>Zendesk</span></div></div>
-          </div>
-          <div class="skills-group">
-            <span class="skills-group-label">Software &amp; AI — 4 months, 23 projects</span>
-            <div class="proj-ambition">The throughline underneath all of it: an ambitious Xen VM mesh aiming for real OS-agnosticism on one machine — <strong>macOS and Windows running as first-class guests</strong> (Apple's own ecosystem tools, and Fortnite's anti-cheat, notoriously hostile to virtualization) <strong>orchestrated from a single Wayland Linux desktop.</strong> Everything below is a piece of getting there, or of the research/tooling built alongside it.</div>
-            <div id="proj-legend" class="proj-legend"></div>
-            <div id="proj-rail" class="proj-rail"></div>
-          </div>
-        </div>
-        <div id="edu-lang" class="edu-lang">
-          <div class="skills-row"><span class="skills-label">Languages</span><div class="skills-tags"><span>English (native)</span><span>Spanish (native)</span></div></div>
-          <div class="skills-row"><span class="skills-label">Education</span><div class="skills-tags"><span>High school graduate, 2020</span></div></div>
+          <div class="proj-ambition">One ambition runs under most of this: a Xen VM mesh aiming for real OS-agnosticism on one machine. <strong>macOS and Windows run as first-class guests,</strong> Apple's own ecosystem tools included, and Fortnite's anti-cheat too, which is notoriously hostile to virtualization, all <strong>orchestrated from a single Wayland Linux desktop.</strong> Everything below is a piece of getting there, or research and tooling built alongside it.</div>
+          <div id="proj-legend" class="proj-legend"></div>
+          <div id="proj-rail" class="proj-rail"></div>
         </div>
       </div>
     </div>
@@ -1136,16 +1142,20 @@
   <div class="wrap">
     <h2>Activity <span class="count">live · github.com/asuramaya</span></h2>
     <div class="carousel" id="work-carousel" aria-roledescription="carousel" aria-label="All projects">
-    <div class="carousel-viewport">
-    <div class="carousel-track" id="work-track">
-      <a class="card" data-loading="1"><div class="card-head"><span class="card-name">Loading projects…</span></div><blockquote class="card-readme">Fetching the latest repositories from GitHub.</blockquote></a>
-    </div>
-    </div>
+    <!-- Controls above the viewport, not below: card height varies a lot
+         (readme length, missing-image placeholder, stats row), so arrows
+         below it would move every time the card resizes, forcing a retap
+         at a new position. Above, they're a fixed target regardless. -->
     <div class="carousel-controls">
       <button type="button" class="carousel-arrow" id="carousel-prev" aria-label="Previous project">&larr;</button>
       <div class="carousel-dots" id="carousel-dots" role="tablist" aria-label="Project slides"></div>
       <span class="carousel-counter" id="carousel-counter" aria-hidden="true"><span class="cur">1</span> / <span class="tot">16</span></span>
       <button type="button" class="carousel-arrow" id="carousel-next" aria-label="Next project">&rarr;</button>
+    </div>
+    <div class="carousel-viewport">
+    <div class="carousel-track" id="work-track">
+      <a class="card" data-loading="1"><div class="card-head"><span class="card-name">Loading projects…</span></div><blockquote class="card-readme">Fetching the latest repositories from GitHub.</blockquote></a>
+    </div>
     </div>
     </div>
     <div class="activity-shell">
@@ -1713,9 +1723,22 @@
   // ---------- Background: synced from resume.html ----------
   // The Background section is rendered from resume.html so there is one source
   // of truth — edit the resume and the homepage Background follows. The markup
-  // already in #xp-list / #skills-list / #edu-lang is the no-JS fallback.
+  // already in #xp-list is the no-JS fallback; #skills-list's project rail is
+  // static curated data instead (see SOFTWARE_TIMELINE below).
 
   function rtext(el) { return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }
+
+  // Enterprise IT tools, keyed by employer, attached inline to the job that
+  // used them instead of one separate flat pill wall — best-effort mapping
+  // from what each job's own bullets already name plus reasonable inference
+  // for the rest (Stewart Holdings, as the sole-IT-lead role across 7
+  // subsidiaries, gets the enterprise-grade tools with no explicit bullet
+  // mention; correct this if it misattributes anything). Harris County has
+  // no entry on purpose — nothing specific is named for that role.
+  var JOB_SKILLS = {
+    'Stewart Holdings Group': ['Microsoft Entra ID', 'Active Directory', 'Intune (MDM)', 'Microsoft Purview', 'Microsoft Defender', 'Cisco DUO', 'Abnormal Security', 'Netskope SD-WAN', 'Windows', 'macOS', 'Linux', 'Microsoft 365', 'Cisco Meraki', 'Veeam', 'Citrix', 'Parallels', 'PowerShell', 'Python', 'Bash', 'PostgreSQL', 'Docker', 'GitHub Actions (CI/CD)', 'Mitel', 'RingCentral'],
+    'David Weekley Homes': ['Windows', 'Microsoft 365', 'Zendesk']
+  };
 
   function renderResumeXp(doc) {
     var host = document.getElementById('xp-list');
@@ -1734,6 +1757,7 @@
       var when = rtext(job.querySelector('.job-when'));
       var scope = job.querySelector('.job-scope');
       var bullets = job.querySelectorAll('ul.bullets li');
+      var tools = JOB_SKILLS[co];
       html += '<div class="xp">'
         +   '<div class="xp-head">'
         +     '<span class="xp-co">' + coHtml + '</span>'
@@ -1742,55 +1766,10 @@
         +   (role ? '<div class="xp-role">' + escape(role) + '</div>' : '')
         +   (scope ? '<p class="xp-scope">' + scope.innerHTML + '</p>' : '')
         +   (bullets.length ? '<ul class="xp-bullets">' + Array.prototype.map.call(bullets, function(li) { return '<li>' + li.innerHTML + '</li>'; }).join('') + '</ul>' : '')
+        +   (tools && tools.length ? '<details class="xp-skills"><summary>Skills &amp; tools</summary><div class="skills-tags">' + tools.map(function(t) { return '<span>' + escape(t) + '</span>'; }).join('') + '</div></details>' : '')
         + '</div>';
     });
     host.innerHTML = html;
-  }
-
-  // Resume has two skills sections ("Technical Skills" = day job, "Independent
-  // Engineering" = personal software/AI work) — keep them visually separate on
-  // the homepage instead of flattening every .skill-row into one undifferentiated list.
-  function skillRowsUnder(doc, h2Text) {
-    var hs = doc.querySelectorAll('h2');
-    for (var i = 0; i < hs.length; i++) {
-      if (rtext(hs[i]).toLowerCase() === h2Text.toLowerCase()) {
-        var sec = hs[i].closest('section');
-        return sec ? sec.querySelectorAll('.skill-row') : [];
-      }
-    }
-    return [];
-  }
-
-  // A plain .split(',') breaks entries like "LLM tool integration (Claude /
-  // Codex)" the moment a tag's own text contains a comma inside parens — it
-  // did, splitting one tag into "...(Claude" and "Codex)". Split only on
-  // commas at paren-depth 0.
-  function splitTopLevel(s) {
-    var parts = [], depth = 0, cur = '';
-    for (var i = 0; i < s.length; i++) {
-      var ch = s[i];
-      if (ch === '(') depth++;
-      else if (ch === ')') depth = Math.max(0, depth - 1);
-      if (ch === ',' && depth === 0) { parts.push(cur); cur = ''; }
-      else cur += ch;
-    }
-    if (cur) parts.push(cur);
-    return parts;
-  }
-
-  function skillRowsHtml(rows) {
-    var html = '';
-    Array.prototype.forEach.call(rows, function(row) {
-      var label = rtext(row.querySelector('.k')).replace(/:\s*$/, '');
-      var tags = splitTopLevel(rtext(row.querySelector('.v')))
-        .map(function(s) { return s.trim(); })
-        .filter(Boolean)
-        .map(function(t) { return '<span>' + escape(t) + '</span>'; })
-        .join('');
-      html += '<div class="skills-row"><span class="skills-label">' + escape(label) + '</span>'
-        +   '<div class="skills-tags">' + tags + '</div></div>';
-    });
-    return html;
   }
 
   // Independent-engineering project rail. Static, hand-curated (NOT derived
@@ -1804,7 +1783,7 @@
     { name: 'Like-Us', when: 'Mar–Jul 2026', domain: 'ml',
       identity: 'Causal activation-patching research testing whether a short system prompt can interrupt escalating LLM conversational loops, across several open-weight models.' },
     { name: 'conker', when: 'Mar 2026 (3 days)', domain: 'ml',
-      identity: 'A 3-day sprint that found and fixed a benchmark-inflating causal-mask leak across 13 model branches — the incident that shaped everything downstream in this lineage.' },
+      identity: 'A 3-day sprint that found and fixed a benchmark-inflating causal-mask leak across 13 model branches. That incident shaped everything downstream in this lineage.' },
     { name: 'conker-detect', when: 'Mar 2026', domain: 'security',
       identity: 'Forensic audit CLI catching structural leakage in ML checkpoints and behavioral cheating in live model APIs.' },
     { name: 'conker-ledger', when: 'Mar 2026', domain: 'ml',
@@ -1812,45 +1791,45 @@
     { name: 'chronohorn', when: 'Mar–Jul 2026', domain: 'ml', ongoing: true,
       identity: 'A from-scratch ML research platform: experiment tracking, architecture search, and multi-GPU fleet orchestration for a custom recurrent sequence model.' },
     { name: 'decepticons', when: 'Mar–Jul 2026', domain: 'ml', ongoing: true,
-      identity: 'The generalized, PyPI-published kernel that grew out of conker’s incident — backend-neutral sequence-model primitives, still maintained today.' },
+      identity: 'The generalized, PyPI-published kernel that grew out of conker’s incident. Backend-neutral sequence-model primitives, still maintained today.' },
     { name: 'heinrich', when: 'Mar–Jul 2026', domain: 'ml', ongoing: true, peak: true, workKey: 'heinrich',
-      identity: 'A model-forensics instrument measuring what an LLM actually computes — residual-stream geometry, attention, activations — for both safety research and adversarial backdoor-trigger discovery.',
+      identity: 'A model-forensics instrument measuring what an LLM actually computes: residual-stream geometry, attention, activations. Built for both safety research and adversarial backdoor-trigger discovery.',
       hardest: 'Its 2024 predecessor found real backdoor triggers in a 671B-parameter model (DeepSeek V3) from weights alone, for the Jane Street Dormant LLM Puzzle.' },
     { name: 'neo', when: 'Apr–Jun 2026', domain: 'systems',
-      identity: 'A local tool ingesting Claude Code’s own session/hook data into SQLite, with a hand-rolled MCP server exposing it — zero dependencies.' },
+      identity: 'A local tool ingesting Claude Code’s own session/hook data into SQLite, with a hand-rolled MCP server exposing it. Zero dependencies.' },
     { name: 'remix-etherscan-mcp', when: 'Apr–Jun 2026', domain: 'web',
       identity: 'A 119-tool MCP server wrapping Ethereum chain data, a local Solidity workspace, and EVM simulation into one Claude-drivable toolkit.' },
     { name: 'rotten-apple', when: 'May 2026 – present', domain: 'systems', ongoing: true, peak: true,
-      identity: 'A Rust Xen hypervisor toolkit that lifts a bare-metal machine into dom0 and manages guest VMs — the infrastructure behind the OS-agnosticism ambition above.',
-      hardest: 'Reimplemented OpenSSH’s SSHSIG signature format from scratch in pure Rust, down to the FIDO2 hardware-key byte layout, so a hardware touch — not a file on disk — authorizes what the hypervisor boots.' },
+      identity: 'A Rust Xen hypervisor toolkit that lifts a bare-metal machine into dom0 and manages guest VMs. This is the infrastructure behind the OS-agnosticism ambition above.',
+      hardest: 'Reimplemented OpenSSH’s SSHSIG signature format from scratch in pure Rust, down to the FIDO2 hardware-key byte layout. A hardware touch, not a file on disk, authorizes what the hypervisor boots.' },
     { name: 'ndrchst', when: 'May–Jun 2026', domain: 'systems',
       identity: 'A single-machine Minecraft server control plane with a self-updating desktop launcher, diagnosing and fixing a real Docker networking bug along the way.' },
     { name: 'hector-vector', when: 'May–Jul 2026', domain: 'web', peak: true, workKey: 'hector-vector',
-      identity: 'A full SVG vector editor running entirely in the browser — zero install, no build step — with an optional AI raster-to-vector pipeline folded in.',
-      hardest: 'A from-scratch analytic computational-geometry core in plain JavaScript — boolean ops with correct winding/holes, an exact geometric stroker — no external geometry library, backing a real production editor.' },
+      identity: 'A full SVG vector editor running entirely in the browser, zero install, no build step, with an optional AI raster-to-vector pipeline folded in.',
+      hardest: 'A from-scratch analytic computational-geometry core in plain JavaScript: boolean ops with correct winding and holes, an exact geometric stroker. No external geometry library, and it backs a real production editor.' },
     { name: 'kast', when: 'May–Jul 2026', domain: 'systems',
       identity: 'Glues Linux’s fragmented AirPlay/Miracast/Chromecast stack behind one Quick Settings tile, with FIDO2-hardware-signed releases.' },
     { name: 'osiris', when: 'May 2026 – present', domain: 'systems', ongoing: true, peak: true,
-      identity: 'The shared memory graph this very site’s build sessions ran on — an event-sourced Postgres kernel coordinating a fleet of concurrent AI agents.',
-      hardest: 'Diagnosed a real production incident where individually-correct rate limiters composed into an emergent runaway — 463 agent sessions from one unanswered message — because a rate is not a bound.' },
+      identity: 'The shared memory graph this very site’s build sessions ran on: an event-sourced Postgres kernel coordinating a fleet of concurrent AI agents.',
+      hardest: 'Diagnosed a real production incident where individually-correct rate limiters composed into an emergent runaway: 463 agent sessions from one unanswered message, because a rate is not a bound.' },
     { name: 'handlingtheloop', when: 'Jun 2026 – present', domain: 'web', ongoing: true, peak: true, workKey: 'handlingtheloop',
-      identity: 'A serverless, browser-based DJ app — two decks, real-time effects, beat sync — that streams and mixes YouTube tracks through one Cloudflare Worker.',
+      identity: 'A serverless, browser-based DJ app (two decks, real-time effects, beat sync) that streams and mixes YouTube tracks through one Cloudflare Worker.',
       hardest: 'A from-scratch WSOLA time-stretch engine and a full beat-tracker with no library, plus two adversarial reverse-engineering feats: YouTube’s private client protocol, and a Pioneer DJ controller’s undocumented MIDI.' },
     { name: 'phanspeed', when: 'Jun–Jul 2026', domain: 'systems',
-      identity: 'Governs a Dell laptop’s thermal/power behavior since the firmware blocks direct fan control — reverse-engineered a real EC firmware bug along the way.' },
+      identity: 'Governs a Dell laptop’s thermal and power behavior since the firmware blocks direct fan control. Along the way, it reverse-engineered a real EC firmware bug.' },
     { name: 'monsterhouse', when: 'Jun–Jul 2026', domain: 'ml', peak: true, workKey: 'monsterhouse',
-      identity: 'A real-time pipeline that watches livestreams, auto-detects clip-worthy moments across chat/audio/vision, and renders short-form clips — shipped as a small SaaS.',
+      identity: 'A real-time pipeline that watches livestreams, auto-detects clip-worthy moments across chat, audio, and vision, and renders short-form clips. Shipped as a small SaaS.',
       hardest: 'Coordinating four ML models on one 8GB GPU with a live attention-switching scheduler, hardened by runtime defenses built from real production incidents.' },
     { name: 'coldspot', when: 'Jun–Jul 2026', domain: 'systems',
       identity: 'A network daemon with custom eBPF programs doing per-app bandwidth attribution and in-kernel policy enforcement in a single pass.' },
     { name: 'gestalt', when: 'Jul 2026', domain: 'web',
-      identity: 'A hands-free head-pointer for Linux — head movement drives the cursor, a pinch clicks — built on HCI literature (1€ filter, DynaSpot, Steady-Clicks), not guesswork.' },
+      identity: 'A hands-free head-pointer for Linux. Head movement drives the cursor, a pinch clicks, and the whole stack is built on HCI literature (1€ filter, DynaSpot, Steady-Clicks), not guesswork.' },
     { name: 'ByeByte', when: 'Jul 2026', domain: 'systems',
-      identity: 'A disk-space daemon doing btrfs-aware, quota-aware forensics — built after a real incident where df reported 11% used on a fully exhausted quota.' },
+      identity: 'A disk-space daemon doing btrfs-aware, quota-aware forensics, built after a real incident where df reported 11% used on a fully exhausted quota.' },
     { name: 'RAMstein', when: 'Jul 2026', domain: 'systems',
       identity: 'Turns /proc and kernel pressure data into a live ETA-to-OOM countdown, with a remediation layer that structurally can’t self-destruct.' },
     { name: 'mudra', when: 'Jul 2026', domain: 'security',
-      identity: 'A single-day tool for cryptographically sealing release artifacts across a fleet of repos via FIDO2 hardware keys — nothing stored, everything derived live.' },
+      identity: 'A single-day tool for cryptographically sealing release artifacts across a fleet of repos via FIDO2 hardware keys. Nothing is stored; everything is derived live.' },
     { name: 'sutra', when: 'Jul 2026', domain: 'systems',
       identity: 'The shared substrate four independent daemons converged into once the same hardened pattern proved out four times over.' }
   ];
@@ -1889,48 +1868,6 @@
     }).join('');
   }
 
-  // Only the Enterprise IT group comes from resume.html — Software & AI is
-  // now the project rail below (renderProjRail, static SOFTWARE_TIMELINE
-  // data, not resume-derived), so this must NOT touch #skills-list wholesale
-  // the way it used to; that would wipe the rail out from under itself the
-  // moment this runs.
-  function renderResumeSkills(doc) {
-    var host = document.getElementById('skills-list');
-    if (!host) return;
-    var itRows = skillRowsUnder(doc, 'Technical Skills');
-    if (!itRows.length) return;
-    var group = host.querySelector('.skills-group');
-    if (group) group.outerHTML = '<div class="skills-group"><span class="skills-group-label">Enterprise IT</span>' + skillRowsHtml(itRows) + '</div>';
-  }
-
-  function resumeLine(doc, title) {
-    var hs = doc.querySelectorAll('h2');
-    for (var i = 0; i < hs.length; i++) {
-      if (rtext(hs[i]).toLowerCase() === title.toLowerCase()) {
-        var line = hs[i].parentNode && hs[i].parentNode.querySelector('.eduline');
-        if (line) return rtext(line);
-      }
-    }
-    return '';
-  }
-
-  function renderResumeEduLang(doc) {
-    var host = document.getElementById('edu-lang');
-    if (!host) return;
-    var lang = resumeLine(doc, 'Languages');
-    var edu = resumeLine(doc, 'Education');
-    var html = '';
-    if (lang) {
-      var langs = lang.split('·').map(function(s) { return s.trim(); }).filter(Boolean)
-        .map(function(t) { return '<span>' + escape(t) + '</span>'; }).join('');
-      html += '<div class="skills-row"><span class="skills-label">Languages</span><div class="skills-tags">' + langs + '</div></div>';
-    }
-    if (edu) {
-      html += '<div class="skills-row"><span class="skills-label">Education</span><div class="skills-tags"><span>' + escape(edu.replace(/\.\s*$/, '')) + '</span></div></div>';
-    }
-    if (html) host.innerHTML = html;
-  }
-
   function syncResume() {
     fetch('resume.html')
       .then(function(r) { return r.ok ? r.text() : null; })
@@ -1938,8 +1875,6 @@
         if (!html) return;
         var doc = new DOMParser().parseFromString(html, 'text/html');
         renderResumeXp(doc);
-        renderResumeSkills(doc);
-        renderResumeEduLang(doc);
       })
       .catch(function() {});   // keep the static fallback on any failure
   }
