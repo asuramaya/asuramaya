@@ -32,6 +32,7 @@
       --accent-2: #ffc375;
       --accent-cool: #66a3ff;
       --green: #64d27e;
+      --violet: #b39ddb;
       --max: 1080px;
       --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       --sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -802,6 +803,75 @@
     .skills-tags { display: flex; flex-wrap: wrap; gap: 6px; }
     .skills-tags span { padding: 3px 10px; border: 1px solid var(--line-2); border-radius: 4px; font-family: var(--mono); font-size: 0.74rem; color: var(--fg-dim); letter-spacing: 0.02em; }
 
+    /* Independent Engineering: a timeline rail instead of a flat tag cloud —
+       each project keeps proximity + a shared domain color to the era it
+       came from (Gestalt grouping: proximity/similarity read as "these
+       belong together" without needing an explicit graph or connecting
+       lines). Peaks (a handful of projects, editorial pick — not the
+       biggest by commit count) get full cards; everything else is a
+       collapsed <details> row so the rail stays scannable instead of a
+       wall of 20+ paragraphs. No custom JS drag/touch handling anywhere in
+       here on purpose — this whole page already spent a long session
+       fighting iframe/touch bugs elsewhere; a plain vertical flow with
+       native <details> for expand/collapse can't reintroduce that class of
+       bug. */
+    .proj-ambition {
+      margin: 4px 0 22px; padding: 14px 16px; border-left: 2px solid var(--accent);
+      background: var(--bg-2); border-radius: 0 8px 8px 0;
+      font-size: 0.88rem; line-height: 1.6; color: var(--fg-dim); font-style: italic;
+    }
+    .proj-ambition strong { color: var(--fg); font-style: normal; font-weight: 600; }
+    .proj-legend { display: flex; flex-wrap: wrap; gap: 12px 16px; margin-bottom: 18px; }
+    .proj-legend span { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 0.7rem; color: var(--fg-mute); text-transform: uppercase; letter-spacing: 0.08em; }
+    .proj-legend i { width: 8px; height: 8px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 6px var(--dot); }
+    .proj-rail { position: relative; padding-left: 20px; display: grid; gap: 10px; }
+    .proj-rail::before {
+      content: ''; position: absolute; left: 4px; top: 6px; bottom: 6px; width: 2px;
+      background: linear-gradient(to bottom, var(--line-2), var(--line) 92%, transparent);
+    }
+    .proj-node { position: relative; }
+    .proj-node::before {
+      content: ''; position: absolute; left: -20px; top: 7px; width: 9px; height: 9px;
+      border-radius: 50%; background: var(--dot); box-shadow: 0 0 7px var(--dot);
+    }
+    .proj-node[data-ongoing]::after {
+      content: ''; position: absolute; left: -22.5px; top: 4.5px; width: 14px; height: 14px;
+      border-radius: 50%; border: 1px solid var(--dot); opacity: 0.5;
+      animation: proj-pulse 2.2s ease-out infinite;
+    }
+    @keyframes proj-pulse { from { transform: scale(0.6); opacity: 0.6; } to { transform: scale(1.5); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .proj-node[data-ongoing]::after { animation: none; } }
+
+    /* Peak cards */
+    .proj-peak { padding: 12px 14px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--bg-2); }
+    .proj-peak-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    /* Same bug class as .xp-head earlier this session: a space-between row
+       wraps inconsistently depending on name length ("heinrich" stays
+       inline, "handlingtheloop" + a longer date string doesn't) — force
+       one consistent shape on mobile instead of letting content length
+       decide it per-card. .proj-node summary isn't space-between (no
+       extreme-edge push), so plain flex-wrap already degrades evenly there
+       and doesn't need the same treatment. */
+    @media (max-width: 700px) {
+      .proj-peak-head { flex-direction: column; align-items: flex-start; gap: 2px; }
+    }
+    .proj-name { font-family: var(--mono); font-weight: 700; font-size: 0.95rem; color: var(--fg); }
+    .proj-name a { color: inherit; text-decoration: none; }
+    .proj-name a:hover { color: var(--dot); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+    .proj-when { font-family: var(--mono); font-size: 0.72rem; color: var(--fg-mute); white-space: nowrap; }
+    .proj-identity { margin-top: 5px; font-size: 0.86rem; line-height: 1.55; color: var(--fg-dim); }
+    .proj-hardest { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 0.8rem; line-height: 1.5; color: var(--fg-dim); font-style: italic; }
+    .proj-hardest::before { content: '↳ hardest problem: '; font-style: normal; color: var(--dot); font-family: var(--mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    /* Constellation rows: native <details>, no JS needed to expand */
+    .proj-node details { font-size: 0.86rem; }
+    .proj-node summary { cursor: pointer; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; list-style: none; padding: 3px 0; }
+    .proj-node summary::-webkit-details-marker { display: none; }
+    .proj-node summary .proj-name { font-size: 0.86rem; }
+    .proj-node summary::before { content: '+'; color: var(--fg-mute); font-family: var(--mono); width: 12px; flex: 0 0 auto; }
+    .proj-node details[open] summary::before { content: '–'; }
+    .proj-node details p { padding: 2px 0 4px; color: var(--fg-dim); font-size: 0.82rem; line-height: 1.55; }
+
     /* Experience list (Background) — rendered from resume.html */
     .xp-list { display: grid; gap: 22px; }
     .xp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -1047,10 +1117,10 @@
             <div class="skills-row"><span class="skills-label">Collaboration &amp; Service Desk</span><div class="skills-tags"><span>Mitel</span><span>RingCentral</span><span>Zendesk</span></div></div>
           </div>
           <div class="skills-group">
-            <span class="skills-group-label">Software &amp; AI</span>
-            <div class="skills-row"><span class="skills-label">Languages &amp; Frameworks</span><div class="skills-tags"><span>Rust</span><span>TypeScript</span><span>React</span><span>async services (Tokio / Axum)</span><span>SVG</span></div></div>
-            <div class="skills-row"><span class="skills-label">Systems &amp; Infra</span><div class="skills-tags"><span>Linux</span><span>systemd</span><span>eBPF</span><span>Docker</span><span>Cloudflare Workers</span><span>Cloudflare R2</span></div></div>
-            <div class="skills-row"><span class="skills-label">AI &amp; ML</span><div class="skills-tags"><span>PyTorch</span><span>MLX</span><span>Hugging Face Transformers</span><span>MCP server development (Rust / TS / Python)</span><span>LLM tool integration (Claude / Codex)</span></div></div>
+            <span class="skills-group-label">Software &amp; AI — 4 months, 23 projects</span>
+            <div class="proj-ambition">The throughline underneath all of it: an ambitious Xen VM mesh aiming for real OS-agnosticism on one machine — <strong>macOS and Windows running as first-class guests</strong> (Apple's own ecosystem tools, and Fortnite's anti-cheat, notoriously hostile to virtualization) <strong>orchestrated from a single Wayland Linux desktop.</strong> Everything below is a piece of getting there, or of the research/tooling built alongside it.</div>
+            <div id="proj-legend" class="proj-legend"></div>
+            <div id="proj-rail" class="proj-rail"></div>
           </div>
         </div>
         <div id="edu-lang" class="edu-lang">
@@ -1723,16 +1793,114 @@
     return html;
   }
 
+  // Independent-engineering project rail. Static, hand-curated (NOT derived
+  // from resume.html or auto-mined) — the raw material came from mining 24
+  // repos' actual source/git history, but which 6 are "peaks" and what the
+  // one ambition callout above the rail says were editorial calls, not
+  // something a script should re-derive. domain: ml=orange, systems=blue,
+  // security=green, web=violet (see --accent/--accent-cool/--green/--violet).
+  var DOMAIN_COLOR = { ml: 'var(--accent)', systems: 'var(--accent-cool)', security: 'var(--green)', web: 'var(--violet)' };
+  var SOFTWARE_TIMELINE = [
+    { name: 'Like-Us', when: 'Mar–Jul 2026', domain: 'ml',
+      identity: 'Causal activation-patching research testing whether a short system prompt can interrupt escalating LLM conversational loops, across several open-weight models.' },
+    { name: 'conker', when: 'Mar 2026 (3 days)', domain: 'ml',
+      identity: 'A 3-day sprint that found and fixed a benchmark-inflating causal-mask leak across 13 model branches — the incident that shaped everything downstream in this lineage.' },
+    { name: 'conker-detect', when: 'Mar 2026', domain: 'security',
+      identity: 'Forensic audit CLI catching structural leakage in ML checkpoints and behavioral cheating in live model APIs.' },
+    { name: 'conker-ledger', when: 'Mar 2026', domain: 'ml',
+      identity: 'Hand-written SVG charting and evidence-gated claim-promotion tooling, so a public result can’t be overstated past what its own audit actually proved.' },
+    { name: 'chronohorn', when: 'Mar–Jul 2026', domain: 'ml', ongoing: true,
+      identity: 'A from-scratch ML research platform: experiment tracking, architecture search, and multi-GPU fleet orchestration for a custom recurrent sequence model.' },
+    { name: 'decepticons', when: 'Mar–Jul 2026', domain: 'ml', ongoing: true,
+      identity: 'The generalized, PyPI-published kernel that grew out of conker’s incident — backend-neutral sequence-model primitives, still maintained today.' },
+    { name: 'heinrich', when: 'Mar–Jul 2026', domain: 'ml', ongoing: true, peak: true, workKey: 'heinrich',
+      identity: 'A model-forensics instrument measuring what an LLM actually computes — residual-stream geometry, attention, activations — for both safety research and adversarial backdoor-trigger discovery.',
+      hardest: 'Its 2024 predecessor found real backdoor triggers in a 671B-parameter model (DeepSeek V3) from weights alone, for the Jane Street Dormant LLM Puzzle.' },
+    { name: 'neo', when: 'Apr–Jun 2026', domain: 'systems',
+      identity: 'A local tool ingesting Claude Code’s own session/hook data into SQLite, with a hand-rolled MCP server exposing it — zero dependencies.' },
+    { name: 'remix-etherscan-mcp', when: 'Apr–Jun 2026', domain: 'web',
+      identity: 'A 119-tool MCP server wrapping Ethereum chain data, a local Solidity workspace, and EVM simulation into one Claude-drivable toolkit.' },
+    { name: 'rotten-apple', when: 'May 2026 – present', domain: 'systems', ongoing: true, peak: true,
+      identity: 'A Rust Xen hypervisor toolkit that lifts a bare-metal machine into dom0 and manages guest VMs — the infrastructure behind the OS-agnosticism ambition above.',
+      hardest: 'Reimplemented OpenSSH’s SSHSIG signature format from scratch in pure Rust, down to the FIDO2 hardware-key byte layout, so a hardware touch — not a file on disk — authorizes what the hypervisor boots.' },
+    { name: 'ndrchst', when: 'May–Jun 2026', domain: 'systems',
+      identity: 'A single-machine Minecraft server control plane with a self-updating desktop launcher, diagnosing and fixing a real Docker networking bug along the way.' },
+    { name: 'hector-vector', when: 'May–Jul 2026', domain: 'web', peak: true, workKey: 'hector-vector',
+      identity: 'A full SVG vector editor running entirely in the browser — zero install, no build step — with an optional AI raster-to-vector pipeline folded in.',
+      hardest: 'A from-scratch analytic computational-geometry core in plain JavaScript — boolean ops with correct winding/holes, an exact geometric stroker — no external geometry library, backing a real production editor.' },
+    { name: 'kast', when: 'May–Jul 2026', domain: 'systems',
+      identity: 'Glues Linux’s fragmented AirPlay/Miracast/Chromecast stack behind one Quick Settings tile, with FIDO2-hardware-signed releases.' },
+    { name: 'osiris', when: 'May 2026 – present', domain: 'systems', ongoing: true, peak: true,
+      identity: 'The shared memory graph this very site’s build sessions ran on — an event-sourced Postgres kernel coordinating a fleet of concurrent AI agents.',
+      hardest: 'Diagnosed a real production incident where individually-correct rate limiters composed into an emergent runaway — 463 agent sessions from one unanswered message — because a rate is not a bound.' },
+    { name: 'handlingtheloop', when: 'Jun 2026 – present', domain: 'web', ongoing: true, peak: true, workKey: 'handlingtheloop',
+      identity: 'A serverless, browser-based DJ app — two decks, real-time effects, beat sync — that streams and mixes YouTube tracks through one Cloudflare Worker.',
+      hardest: 'A from-scratch WSOLA time-stretch engine and a full beat-tracker with no library, plus two adversarial reverse-engineering feats: YouTube’s private client protocol, and a Pioneer DJ controller’s undocumented MIDI.' },
+    { name: 'phanspeed', when: 'Jun–Jul 2026', domain: 'systems',
+      identity: 'Governs a Dell laptop’s thermal/power behavior since the firmware blocks direct fan control — reverse-engineered a real EC firmware bug along the way.' },
+    { name: 'monsterhouse', when: 'Jun–Jul 2026', domain: 'ml', peak: true, workKey: 'monsterhouse',
+      identity: 'A real-time pipeline that watches livestreams, auto-detects clip-worthy moments across chat/audio/vision, and renders short-form clips — shipped as a small SaaS.',
+      hardest: 'Coordinating four ML models on one 8GB GPU with a live attention-switching scheduler, hardened by runtime defenses built from real production incidents.' },
+    { name: 'coldspot', when: 'Jun–Jul 2026', domain: 'systems',
+      identity: 'A network daemon with custom eBPF programs doing per-app bandwidth attribution and in-kernel policy enforcement in a single pass.' },
+    { name: 'gestalt', when: 'Jul 2026', domain: 'web',
+      identity: 'A hands-free head-pointer for Linux — head movement drives the cursor, a pinch clicks — built on HCI literature (1€ filter, DynaSpot, Steady-Clicks), not guesswork.' },
+    { name: 'ByeByte', when: 'Jul 2026', domain: 'systems',
+      identity: 'A disk-space daemon doing btrfs-aware, quota-aware forensics — built after a real incident where df reported 11% used on a fully exhausted quota.' },
+    { name: 'RAMstein', when: 'Jul 2026', domain: 'systems',
+      identity: 'Turns /proc and kernel pressure data into a live ETA-to-OOM countdown, with a remediation layer that structurally can’t self-destruct.' },
+    { name: 'mudra', when: 'Jul 2026', domain: 'security',
+      identity: 'A single-day tool for cryptographically sealing release artifacts across a fleet of repos via FIDO2 hardware keys — nothing stored, everything derived live.' },
+    { name: 'sutra', when: 'Jul 2026', domain: 'systems',
+      identity: 'The shared substrate four independent daemons converged into once the same hardened pattern proved out four times over.' }
+  ];
+
+  function renderProjRail() {
+    var rail = document.getElementById('proj-rail');
+    var legend = document.getElementById('proj-legend');
+    if (!rail) return;
+    var seen = {};
+    var legendHtml = '';
+    SOFTWARE_TIMELINE.forEach(function(p) {
+      if (seen[p.domain]) return;
+      seen[p.domain] = true;
+      legendHtml += '<span style="--dot:' + DOMAIN_COLOR[p.domain] + '"><i></i>' + escape(p.domain) + '</span>';
+    });
+    if (legend) legend.innerHTML = legendHtml;
+
+    rail.innerHTML = SOFTWARE_TIMELINE.map(function(p) {
+      var dot = DOMAIN_COLOR[p.domain] || 'var(--fg-mute)';
+      var nameHtml = (p.workKey ? '<a href="#work=' + escape(p.workKey) + '">' + escape(p.name) + '</a>' : escape(p.name));
+      if (p.peak) {
+        return '<div class="proj-node" style="--dot:' + dot + '"' + (p.ongoing ? ' data-ongoing' : '') + '>'
+          +   '<div class="proj-peak">'
+          +     '<div class="proj-peak-head"><span class="proj-name">' + nameHtml + '</span><span class="proj-when">' + escape(p.when) + '</span></div>'
+          +     '<p class="proj-identity">' + escape(p.identity) + '</p>'
+          +     (p.hardest ? '<p class="proj-hardest">' + escape(p.hardest) + '</p>' : '')
+          +   '</div>'
+          + '</div>';
+      }
+      return '<div class="proj-node" style="--dot:' + dot + '"' + (p.ongoing ? ' data-ongoing' : '') + '>'
+        +   '<details>'
+        +     '<summary><span class="proj-name">' + escape(p.name) + '</span><span class="proj-when">' + escape(p.when) + '</span></summary>'
+        +     '<p>' + escape(p.identity) + '</p>'
+        +   '</details>'
+        + '</div>';
+    }).join('');
+  }
+
+  // Only the Enterprise IT group comes from resume.html — Software & AI is
+  // now the project rail below (renderProjRail, static SOFTWARE_TIMELINE
+  // data, not resume-derived), so this must NOT touch #skills-list wholesale
+  // the way it used to; that would wipe the rail out from under itself the
+  // moment this runs.
   function renderResumeSkills(doc) {
     var host = document.getElementById('skills-list');
     if (!host) return;
     var itRows = skillRowsUnder(doc, 'Technical Skills');
-    var swRows = skillRowsUnder(doc, 'Independent Engineering');
-    if (!itRows.length && !swRows.length) return;
-    var html = '';
-    if (itRows.length) html += '<div class="skills-group"><span class="skills-group-label">Enterprise IT</span>' + skillRowsHtml(itRows) + '</div>';
-    if (swRows.length) html += '<div class="skills-group"><span class="skills-group-label">Software &amp; AI</span>' + skillRowsHtml(swRows) + '</div>';
-    host.innerHTML = html;
+    if (!itRows.length) return;
+    var group = host.querySelector('.skills-group');
+    if (group) group.outerHTML = '<div class="skills-group"><span class="skills-group-label">Enterprise IT</span>' + skillRowsHtml(itRows) + '</div>';
   }
 
   function resumeLine(doc, title) {
@@ -2310,15 +2478,23 @@
     go(0);
 
     // Deep link: asuramaya.com/#work=heinrich scrolls the page to Work and
-    // selects that card in the carousel.
-    var m = /^#work=([\w-]+)$/.exec(location.hash);
-    if (m) {
+    // selects that card in the carousel. A named function + hashchange
+    // listener (not just read-once at load) because the project rail's
+    // peak-card links use this same #work=<key> href at runtime — a plain
+    // anchor to a hash with no matching element id normally does nothing
+    // (no id="work=heinrich" exists), so without the listener those links
+    // would just edit the URL and sit there inert.
+    function applyWorkDeepLink() {
+      var m = /^#work=([\w-]+)$/.exec(location.hash);
+      if (!m) return;
       var wantIdx = LIVE_APPS.map(function(a) { return a.key; }).indexOf(m[1]);
       if (wantIdx !== -1) {
         go(wantIdx);
         if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     }
+    applyWorkDeepLink();
+    window.addEventListener('hashchange', applyWorkDeepLink);
 
     // Immersive expand: whichever card's button you click, its OWN iframe grows
     // into a large centered modal (scale+fade, not a hard-cut lightbox) — the
@@ -2439,7 +2615,7 @@
     });
   }
 
-  function start() { load(); syncResume(); initLiveApps(); initMayasabhaEgg(); }   // load() builds cards; syncResume() fills Experience
+  function start() { load(); syncResume(); renderProjRail(); initLiveApps(); initMayasabhaEgg(); }   // load() builds cards; syncResume() fills Experience; renderProjRail() fills the Software & AI timeline
   if (document.readyState !== 'loading') start();
   else document.addEventListener('DOMContentLoaded', start);
 })();
