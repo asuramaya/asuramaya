@@ -474,21 +474,26 @@
       }
     }
     /* Activity's card is a flex slide (flex:0 0 100% of the carousel
-       viewport, see .carousel-track > .card above) so on a wide desktop
-       .wrap it stretched to the full ~1400px+ available width — but the
-       actual content inside caps out around ~700px (264px media + 34px
-       gap + the .card p/.card-readme ch-based max-widths below), so the
-       card's own border/background just kept going hundreds of px past
-       where the text stopped, reading as the card bleeding off to the
-       right with nothing in it. Capping the VIEWPORT (not .card itself)
-       lets the track and card — both sized off their parent, block/
-       flex-basis:100% — inherit the narrower box for free: the clip
-       boundary and the card's edge stay exactly in sync, so no sliver of
-       a neighboring slide can peek in at rest (which capping just .card
-       would risk, since the viewport would then be wider than the card
-       it's supposed to be clipping to). */
+       viewport, see .carousel-track > .card above), so it fills .wrap's
+       FULL content width — 1032px (--max:1080px minus .wrap's own 24px
+       padding each side, see .wrap above). For a repo with a short or
+       missing description ("No description provided.") that's most of
+       1032px sitting empty next to a couple lines of text, reading as
+       the card bleeding off to the right with nothing in it. (First
+       attempt at this capped the viewport to 1080px — the SAME number as
+       --max — which can never bind since .wrap is already narrower than
+       that; a no-op, hence no visible change.) 860px actually binds:
+       264px media + 34px gap + 72px padding leaves ~490px (~60ch) for
+       text, a reasonable line length instead of the full column.
+       Capping the VIEWPORT (not .card itself) lets the track and card —
+       both sized off their parent, block/flex-basis:100% — inherit the
+       narrower box for free: the clip boundary and the card's edge stay
+       exactly in sync, so no sliver of a neighboring slide can peek in
+       at rest (which capping just .card would risk, since the viewport
+       would then be wider than the card it's supposed to be clipping
+       to). */
     @media (min-width: 720px) {
-      #work-carousel .carousel-viewport { max-width: 1080px; justify-self: center; }
+      #work-carousel .carousel-viewport { max-width: 860px; justify-self: center; }
     }
 
     /* Live app embed (Work): reuses the SAME one-at-a-time carousel chrome as
