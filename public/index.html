@@ -720,7 +720,14 @@
        whole page tall — pin it to about 6 entries and let it scroll inside
        its own box instead. overscroll-behavior stops a drag that reaches
        the end of that inner scroll from chaining into the outer page. */
-    .activity-list { list-style: none; display: grid; gap: 0; font-family: var(--mono); font-size: 0.88rem; max-height: 620px; overflow-y: auto; overscroll-behavior: contain; }
+    .activity-list {
+      list-style: none; display: grid; gap: 0; font-family: var(--mono); font-size: 0.88rem;
+      max-height: 620px; overflow-y: auto; overscroll-behavior: contain;
+      scrollbar-width: thin; scrollbar-color: var(--line-2) transparent;
+    }
+    .activity-list::-webkit-scrollbar { width: 6px; }
+    .activity-list::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 3px; }
+    .activity-list::-webkit-scrollbar-track { background: transparent; }
     .activity-list li {
       display: grid;
       grid-template-columns: 22px 180px minmax(0, 1fr) 100px;
@@ -780,27 +787,22 @@
     .activity-foot { margin-top: 14px; font-family: var(--mono); font-size: 0.82rem; color: var(--fg-mute); text-align: left; }
 
     /* Background section */
+    /* Experience and Skills used to sit as two side-by-side columns here
+       (1.25fr/1fr), each column dripping vertically — with a real project
+       history and a curated project rail, that column got tall enough to
+       read as a wall, not a story. Both now stack as full-width sections
+       instead, each internally a horizontal-scrolling rail (see .xp-list
+       and .proj-rail-scroll below) — operator call, 2026-07-23. Also
+       dropped the "Experience"/"Skills" mini-labels and the "full resume"
+       link (same call) — same shape as #work's own padding-top cut once
+       its <h2> was dropped: 56px of section padding was breathing room
+       around a heading, and with the heading gone it's just dead weight. */
+    #experience { padding: 24px 0; }
     .bg-grid { display: grid; gap: 28px; grid-template-columns: 1fr; }
-    .bg-grid > * { min-width: 0; }   /* let columns shrink to the container instead of min-content (prevents mobile h-overflow) */
-    @media (min-width: 760px) { .bg-grid { grid-template-columns: 1.25fr 1fr; align-items: start; } }
+    .bg-grid > * { min-width: 0; }   /* prevents mobile h-overflow */
     .bio { color: var(--fg-dim); max-width: 60ch; line-height: 1.72; }
     .bio strong { color: var(--fg); font-weight: 600; }
     .bio + .bio { margin-top: 0.8em; }
-    .bg-card {
-      background: var(--bg-2);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 20px 22px;
-    }
-    .mini-label {
-      display: block;
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.16em;
-      color: var(--accent);
-      margin-bottom: 12px;
-    }
     .timeline { list-style: none; display: grid; gap: 0; }
     .timeline li { padding: 14px 0; border-bottom: 1px dashed var(--line); display: grid; grid-template-columns: 90px 1fr; gap: 18px; align-items: baseline; }
     .timeline li:last-child { border-bottom: none; }
@@ -809,18 +811,46 @@
     .timeline .what strong { color: var(--fg); font-weight: 600; }
     .timeline .what .role { color: var(--fg-dim); display: block; font-size: 0.86rem; margin-top: 2px; }
     .skills { margin-top: 18px; display: grid; gap: 22px; }
-    .skills-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-    .skills-tags span { padding: 3px 10px; border: 1px solid var(--line-2); border-radius: 4px; font-family: var(--mono); font-size: 0.74rem; color: var(--fg-dim); letter-spacing: 0.02em; }
-    /* Per-job skill tags, revealed in place instead of living in one
-       separate flat wall — same native <details> pattern as the project
-       rail's constellation rows, so a tool sits right next to the job that
-       actually used it. */
-    .xp-skills { margin-top: 10px; }
-    .xp-skills summary { cursor: pointer; list-style: none; font-family: var(--mono); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--fg-mute); }
-    .xp-skills summary::-webkit-details-marker { display: none; }
-    .xp-skills summary::before { content: '+ '; color: var(--accent); }
-    .xp-skills[open] summary::before { content: '– '; }
-    .xp-skills .skills-tags { margin-top: 8px; }
+    /* All-skills ticker (#all-skills-ticker, top of #experience): replaced
+       two rejected per-job attempts (a wrap-to-many-rows fold, then an
+       in-card ticker) with one combined, always-scrolling banner — same
+       breakpoint on both mobile and desktop, unlike the other rails on
+       this page, since there's no fixed-card-width problem here to gate
+       around. Full-bleed (100vw breakout, same formula as
+       .live-app-carousel) so it reads as a banner across the section's own
+       top seam, not one more thing boxed inside .wrap.
+       Motion is JS-driven (initSkillsTicker(), not a CSS @keyframes
+       animation) specifically so a manual drag can hand off to and from
+       the auto-scroll cleanly — see that function's own comment for why a
+       CSS animation can't do this without a jarring snap on release.
+       .tags-set wraps each "copy" of the (deduplicated) tag list as a
+       transparent (display:contents) group; .tags-set-dup is the second
+       copy that makes the loop seamless. */
+    .all-skills-ticker {
+      overflow: hidden;
+      width: 100vw;
+      margin-left: calc(50% - 50vw);
+      margin-right: calc(50% - 50vw);
+      margin-bottom: 26px; /* was flush against .wrap below it — nothing
+        but a 1px border between the ticker and "Stewart Holdings Group",
+        on both mobile and desktop (operator flagged both). */
+      padding: 14px max(24px, calc((100vw - 1800px) / 2));
+      box-sizing: border-box;
+      border-bottom: 1px solid var(--line);
+      background: var(--bg-2);
+      cursor: grab;
+    }
+    .all-skills-ticker.is-dragging { cursor: grabbing; user-select: none; }
+    .skills-tags-track { display: flex; flex-wrap: nowrap; white-space: nowrap; gap: 8px; width: max-content; will-change: transform; }
+    .tags-set { display: contents; }
+    .all-skills-ticker a {
+      flex: 0 0 auto;
+      display: inline-block;
+      padding: 3px 10px; border: 1px solid var(--line-2); border-radius: 4px;
+      font-family: var(--mono); font-size: 0.74rem; color: var(--fg-dim); letter-spacing: 0.02em;
+      text-decoration: none;
+    }
+    .all-skills-ticker a:hover { color: var(--fg); border-color: var(--accent); }
 
     /* Independent Engineering: a timeline rail instead of a flat tag cloud —
        each project keeps proximity + a shared domain color to the era it
@@ -828,24 +858,34 @@
        belong together" without needing an explicit graph or connecting
        lines). Peaks (a handful of projects, editorial pick — not the
        biggest by commit count) get full cards; everything else is a
-       collapsed <details> row so the rail stays scannable instead of a
-       wall of 20+ paragraphs. No custom JS drag/touch handling anywhere in
-       here on purpose — this whole page already spent a long session
-       fighting iframe/touch bugs elsewhere; a plain vertical flow with
-       native <details> for expand/collapse can't reintroduce that class of
-       bug. */
-    .proj-ambition {
-      margin: 4px 0 22px; padding: 14px 16px; border-left: 2px solid var(--accent);
-      background: var(--bg-2); border-radius: 0 8px 8px 0;
-      font-size: 0.88rem; line-height: 1.6; color: var(--fg-dim); font-style: italic;
+       <details> row — auto-open by default (operator call, 2026-07-23: the
+       whole rail reads "expanded," not "click to reveal"), still real
+       <details> so a visitor can collapse one back down if they want. No
+       custom JS drag/touch handling anywhere in here on purpose — this
+       whole page already spent a long session fighting iframe/touch bugs
+       elsewhere; a plain vertical flow with native <details> can't
+       reintroduce that class of bug.
+       No shared color legend either — each node names its own domain
+       directly above its dot (.proj-domain-label below) instead of making
+       a reader cross-reference a key elsewhere on the page. */
+    .proj-rail {
+      position: relative; padding-left: 20px; padding-top: 16px;
+      display: grid; gap: 22px;
+      /* Bounded + scrollable on mobile, same shape as .activity-list's push
+         history: every node is now auto-open, so without a cap this can
+         run to 20+ full paragraphs and turn the whole page into one long
+         scroll again — the exact "drip" complaint this rail was already
+         rebuilt once to fix. Desktop's horizontal media query below
+         overrides all of this back off, since a horizontal rail doesn't
+         have the runaway-vertical-height problem in the first place. */
+      max-height: 620px; overflow-y: auto; overscroll-behavior: contain;
+      scrollbar-width: thin; scrollbar-color: var(--line-2) transparent;
     }
-    .proj-ambition strong { color: var(--fg); font-style: normal; font-weight: 600; }
-    .proj-legend { display: flex; flex-wrap: wrap; gap: 12px 16px; margin-bottom: 18px; }
-    .proj-legend span { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 0.7rem; color: var(--fg-mute); text-transform: uppercase; letter-spacing: 0.08em; }
-    .proj-legend i { width: 8px; height: 8px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 6px var(--dot); }
-    .proj-rail { position: relative; padding-left: 20px; display: grid; gap: 10px; }
+    .proj-rail::-webkit-scrollbar { width: 6px; }
+    .proj-rail::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 3px; }
+    .proj-rail::-webkit-scrollbar-track { background: transparent; }
     .proj-rail::before {
-      content: ''; position: absolute; left: 4px; top: 6px; bottom: 6px; width: 2px;
+      content: ''; position: absolute; left: 4px; top: 22px; bottom: 6px; width: 2px;
       background: linear-gradient(to bottom, var(--line-2), var(--line) 92%, transparent);
     }
     .proj-node { position: relative; }
@@ -858,22 +898,28 @@
       border-radius: 50%; border: 1px solid var(--dot); opacity: 0.5;
       animation: proj-pulse 2.2s ease-out infinite;
     }
+    /* Sits directly above the dot (left column below-and-left of a node's
+       own top edge is otherwise empty — the inter-node gap was widened
+       from 10px to 22px above specifically to give this room without
+       crowding the previous node's own content). */
+    .proj-domain-label {
+      position: absolute; left: -20px; top: -11px;
+      font-family: var(--mono); font-size: 0.6rem; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--dot); white-space: nowrap;
+    }
     @keyframes proj-pulse { from { transform: scale(0.6); opacity: 0.6; } to { transform: scale(1.5); opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .proj-node[data-ongoing]::after { animation: none; } }
 
     /* Peak cards */
     .proj-peak { padding: 12px 14px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--bg-2); }
-    .proj-peak-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-    /* Same bug class as .xp-head earlier this session: a space-between row
-       wraps inconsistently depending on name length ("heinrich" stays
-       inline, "handlingtheloop" + a longer date string doesn't) — force
-       one consistent shape on mobile instead of letting content length
-       decide it per-card. .proj-node summary isn't space-between (no
-       extreme-edge push), so plain flex-wrap already degrades evenly there
-       and doesn't need the same treatment. */
-    @media (max-width: 700px) {
-      .proj-peak-head { flex-direction: column; align-items: flex-start; gap: 2px; }
-    }
+    /* Same bug class as .xp-head: a space-between row wraps inconsistently
+       depending on name length ("heinrich" stays inline, "handlingtheloop"
+       + a longer date string doesn't) — was mobile-only, now permanent for
+       the same reason as .xp-head above: peak cards are a fixed ~400px
+       wide in the horizontal rail on every viewport, not just mobile.
+       .proj-node summary isn't space-between (no extreme-edge push), so
+       plain flex-wrap already degrades evenly there and doesn't need this. */
+    .proj-peak-head { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
     .proj-name { font-family: var(--mono); font-weight: 700; font-size: 0.95rem; color: var(--fg); }
     .proj-name a { color: inherit; text-decoration: none; }
     .proj-name a:hover { color: var(--dot); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
@@ -893,36 +939,134 @@
 
     /* Experience list (Background) — rendered from resume.html */
     .xp-list { display: grid; gap: 22px; }
-    .xp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    /* Card treatment now permanent, not desktop-only: mobile jobs were
+       differentiated by whitespace alone, and stacked with the "Skills &
+       tools" toggle gone too, they read as one continuous block instead of
+       three distinct roles — operator flagged this on a real screenshot.
+       Desktop's own override below only adds what's actually
+       width-specific (the fixed flex-basis + scroll-snap). */
+    .xp { border: 1px solid var(--line); border-radius: 10px; background: var(--bg-2); padding: 18px 20px; }
+    /* Always column, not a length-sensitive space-between row: a long
+       company name (Harris County Public Health) used to drop xp-when to
+       its own line while a short one (David Weekley Homes) stayed inline
+       beside it — same layout, two visibly different shapes depending on
+       name length. Was mobile-only; now that .xp cards are a fixed ~420px
+       wide on desktop too (see the horizontal rail below), that narrow
+       width is every width this component appears at, so the fix is
+       permanent, not breakpoint-gated. */
+    .xp-head { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
     .xp-co { font-family: var(--mono); font-size: 0.98rem; font-weight: 700; color: var(--fg); letter-spacing: -0.01em; }
     .xp-co a { color: inherit; text-decoration: none; }
     .xp-co a:hover { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
     .xp-role { display: block; margin-top: 2px; color: var(--fg-dim); font-weight: 500; }
     .xp-when { font-family: var(--mono); font-size: 0.76rem; color: var(--fg-mute); white-space: nowrap; letter-spacing: 0.03em; }
-    /* .xp-head wraps as a flex row when the pair doesn't fit — a long
-       company name (Harris County Public Health) drops xp-when to its own
-       line while a short one (David Weekley Homes) stays inline beside it:
-       same layout, two visibly different shapes depending on name length.
-       Column on every entry below the mobile breakpoint instead, so the
-       result is one consistent rhythm regardless of how long the name is. */
-    @media (max-width: 700px) {
-      .xp-head { flex-direction: column; align-items: flex-start; gap: 2px; }
-    }
     .xp-scope { color: var(--fg-dim); font-size: 0.92rem; line-height: 1.6; margin: 7px 0 9px; }
     .xp-scope strong { color: var(--fg); font-weight: 600; }
     .xp-bullets { list-style: none; display: grid; gap: 6px; }
     .xp-bullets li { position: relative; padding-left: 16px; font-size: 0.9rem; color: var(--fg-dim); line-height: 1.55; }
     .xp-bullets li::before { content: "▪"; position: absolute; left: 0; top: 3px; color: var(--accent); font-size: 0.7rem; }
     .xp-bullets li strong { color: var(--fg); font-weight: 600; }
-    .resume-link {
-      margin-top: 18px;
-      display: inline-flex; align-items: center; gap: 10px;
-      font-family: var(--mono); font-size: 0.86rem; font-weight: 500;
-      color: var(--accent); border: 1px solid var(--accent); padding: 8px 16px; border-radius: 6px;
-      transition: background 0.15s, color 0.15s;
+
+    /* Experience + Skills: horizontal rails on desktop. Below 760px both
+       stay exactly as they were (a normal vertical stack — a phone reads a
+       horizontal scroller worse than a vertical one, and there was no
+       "drip" complaint about mobile). Same full-bleed breakout formula as
+       .live-app-carousel (100vw + calc margins, 1800px effective content
+       cap), applied directly with no JS: this never needs Work's mobile-
+       only JS breakout override, because unlike Work this ISN'T active
+       below 760px at all, so the vw/scrollbar-gutter edge case that forced
+       JS there never comes up here. */
+    @media (min-width: 760px) {
+      .xp-list {
+        display: flex;
+        /* safe center: centers the row when it fits (3 short cards used to
+           just clump at the left with dead space to their right) but falls
+           back to start-alignment the instant it overflows, so scrolling to
+           the FIRST card never becomes unreachable — plain `center` alone
+           can strand the start of overflowing flex content in some engines. */
+        justify-content: safe center;
+        gap: 20px;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x proximity;
+        scrollbar-width: thin;
+        scrollbar-color: var(--line-2) transparent;
+        width: 100vw;
+        margin-left: calc(50% - 50vw);
+        margin-right: calc(50% - 50vw);
+        padding: 4px max(24px, calc((100vw - 1800px) / 2)) 18px;
+        box-sizing: border-box;
+      }
+      .xp-list::-webkit-scrollbar { height: 6px; }
+      .xp-list::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 3px; }
+      .xp-list::-webkit-scrollbar-track { background: transparent; }
+      .xp-list .xp {
+        flex: 0 0 420px;
+        scroll-snap-align: start;
+      }
+      /* .proj-rail-scroll is the clip/scroll viewport; #proj-rail sizes to
+         its own content (width:max-content) inside it — see the HTML
+         comment above #proj-rail for why the split matters: an absolutely
+         positioned ::before line inside a plain overflow:auto element
+         would size against the VISIBLE box, not the scrollable content, and
+         stop partway through the rail instead of running its full length. */
+      .proj-rail-scroll {
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: thin;
+        scrollbar-color: var(--line-2) transparent;
+        width: 100vw;
+        margin-left: calc(50% - 50vw);
+        margin-right: calc(50% - 50vw);
+        padding: 0 max(24px, calc((100vw - 1800px) / 2)) 14px;
+        box-sizing: border-box;
+      }
+      .proj-rail-scroll::-webkit-scrollbar { height: 6px; }
+      .proj-rail-scroll::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 3px; }
+      .proj-rail-scroll::-webkit-scrollbar-track { background: transparent; }
+      .proj-rail {
+        display: flex;
+        align-items: flex-start; /* flex's default stretch would make every
+          node match whichever one's <details> happens to be open */
+        width: max-content;
+        gap: 22px;
+        padding-left: 0;
+        padding-top: 44px; /* label + dot + line gutter, see the label's own
+          desktop rule below for the exact stack — was 34px, too cramped:
+          the label text and the dot sat almost touching. */
+        max-height: none; overflow-y: visible; /* undo the mobile bounded-
+          scroll cap — a horizontal rail doesn't have a runaway-height
+          problem, and clipping a tall peak card here would be a real loss */
+      }
+      /* Line rotates from a left rail (vertical stack) to a top rail
+         (horizontal row); dot + pulse ring move from left-of-node to
+         above-node to match. */
+      .proj-rail::before {
+        left: 0; right: 0; top: 27px; bottom: auto; height: 2px; width: auto;
+        background: linear-gradient(to right, var(--line-2), var(--line) 92%, transparent);
+      }
+      .proj-node { flex: 0 0 230px; }
+      .proj-node:has(.proj-peak) { flex: 0 0 400px; }
+      /* NEGATIVE top, same shape as the vertical version's negative LEFT:
+         #proj-rail's padding-top:44px pushes node content down 44px from
+         the rail's own top edge, so each node's OWN top edge already sits
+         at rail-space y=44 — label/dot/ring below all reach UP into that
+         gutter via negative node-relative offsets: label spans rail-space
+         0-13 → node-relative -44; a 10px gap, then dot at rail-space 23-32
+         → node-relative -21, landing right on the line (rail-space
+         top:27px); ring centered on the dot's center (rail-space 27.5)
+         → node-relative -23.5; another 12px gap before node content
+         actually starts. */
+      .proj-node::before { left: 4px; top: -21px; }
+      .proj-node[data-ongoing]::after { left: 1.5px; top: -23.5px; }
+      .proj-domain-label { left: 4px; top: -44px; }
+      /* Mouse-drag panning (see the drag-scroll script near start()): these
+         rails are read-only card rows, not embeds, so a click-drag gesture
+         never has anything interactive underneath to fight with — a mouse
+         has no touch/trackpad horizontal-scroll gesture otherwise. */
+      [data-drag-scroll] { cursor: grab; }
+      [data-drag-scroll].is-dragging { cursor: grabbing; user-select: none; }
     }
-    .resume-link:hover { background: var(--accent); color: var(--bg); text-decoration: none; }
-    .resume-link::before { content: "↓"; font-weight: 700; }
 
     /* Footer */
     footer {
@@ -1039,8 +1183,8 @@
       <span class="brand-tag">architect of illusions</span>
     </div>
     <nav>
-      <a href="#work">Work</a>
       <a href="#experience">Experience</a>
+      <a href="#work">Work</a>
       <a href="#activity">Activity</a>
       <a href="resume.html">Resume</a>
       <a class="cta" href="https://github.com/asuramaya">GitHub →</a>
@@ -1074,23 +1218,28 @@
   </div>
 </section>
 
-<section id="work" aria-label="Work">
-  <div class="wrap">
-    <div class="carousel live-app-carousel" id="live-app-carousel" aria-roledescription="carousel" aria-label="Live apps">
-      <div class="carousel-viewport">
-        <div class="carousel-track" id="live-apps-track"></div>
-      </div>
+<!-- Experience moved above Work/showcase (operator call, 2026-07-23) —
+     was below it. -->
+<section id="experience">
+  <!-- All-skills ticker: per-job "Skills & tools" toggles (tried both a
+       fold and an in-card marquee, neither read right — operator call,
+       2026-07-23) replaced by ONE combined, deduplicated, always-scrolling
+       banner right at the section's own top seam, before .wrap. Static
+       HTML here is JOB_SKILLS' two lists flattened + deduped by hand
+       (Stewart Holdings' 24 plus David Weekley's one non-overlapping
+       Zendesk = 25); renderAllSkillsTicker() regenerates it live from the
+       same JOB_SKILLS object so the two can't drift. -->
+  <div id="all-skills-ticker" class="all-skills-ticker">
+    <div class="skills-tags-track">
+      <span class="tags-set"><a href="https://www.microsoft.com/en-us/security/business/identity-access/microsoft-entra-id" target="_blank" rel="noopener">Microsoft Entra ID</a><a href="https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/virtual-dc/active-directory-domain-services-overview" target="_blank" rel="noopener">Active Directory</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-intune" target="_blank" rel="noopener">Intune (MDM)</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-purview" target="_blank" rel="noopener">Microsoft Purview</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-defender" target="_blank" rel="noopener">Microsoft Defender</a><a href="https://duo.com" target="_blank" rel="noopener">Cisco DUO</a><a href="https://abnormalsecurity.com" target="_blank" rel="noopener">Abnormal Security</a><a href="https://www.netskope.com" target="_blank" rel="noopener">Netskope SD-WAN</a><a href="https://www.microsoft.com/windows" target="_blank" rel="noopener">Windows</a><a href="https://www.apple.com/macos/" target="_blank" rel="noopener">macOS</a><a href="https://en.wikipedia.org/wiki/Linux" target="_blank" rel="noopener">Linux</a><a href="https://www.microsoft.com/microsoft-365" target="_blank" rel="noopener">Microsoft 365</a><a href="https://meraki.cisco.com" target="_blank" rel="noopener">Cisco Meraki</a><a href="https://www.veeam.com" target="_blank" rel="noopener">Veeam</a><a href="https://www.citrix.com" target="_blank" rel="noopener">Citrix</a><a href="https://www.parallels.com" target="_blank" rel="noopener">Parallels</a><a href="https://learn.microsoft.com/powershell/" target="_blank" rel="noopener">PowerShell</a><a href="https://www.python.org" target="_blank" rel="noopener">Python</a><a href="https://www.gnu.org/software/bash/" target="_blank" rel="noopener">Bash</a><a href="https://www.postgresql.org" target="_blank" rel="noopener">PostgreSQL</a><a href="https://www.docker.com" target="_blank" rel="noopener">Docker</a><a href="https://github.com/features/actions" target="_blank" rel="noopener">GitHub Actions (CI/CD)</a><a href="https://www.mitel.com" target="_blank" rel="noopener">Mitel</a><a href="https://www.ringcentral.com" target="_blank" rel="noopener">RingCentral</a><a href="https://www.zendesk.com" target="_blank" rel="noopener">Zendesk</a></span>
+      <span class="tags-set tags-set-dup" aria-hidden="true"><a href="https://www.microsoft.com/en-us/security/business/identity-access/microsoft-entra-id" target="_blank" rel="noopener" tabindex="-1">Microsoft Entra ID</a><a href="https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/virtual-dc/active-directory-domain-services-overview" target="_blank" rel="noopener" tabindex="-1">Active Directory</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-intune" target="_blank" rel="noopener" tabindex="-1">Intune (MDM)</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-purview" target="_blank" rel="noopener" tabindex="-1">Microsoft Purview</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-defender" target="_blank" rel="noopener" tabindex="-1">Microsoft Defender</a><a href="https://duo.com" target="_blank" rel="noopener" tabindex="-1">Cisco DUO</a><a href="https://abnormalsecurity.com" target="_blank" rel="noopener" tabindex="-1">Abnormal Security</a><a href="https://www.netskope.com" target="_blank" rel="noopener" tabindex="-1">Netskope SD-WAN</a><a href="https://www.microsoft.com/windows" target="_blank" rel="noopener" tabindex="-1">Windows</a><a href="https://www.apple.com/macos/" target="_blank" rel="noopener" tabindex="-1">macOS</a><a href="https://en.wikipedia.org/wiki/Linux" target="_blank" rel="noopener" tabindex="-1">Linux</a><a href="https://www.microsoft.com/microsoft-365" target="_blank" rel="noopener" tabindex="-1">Microsoft 365</a><a href="https://meraki.cisco.com" target="_blank" rel="noopener" tabindex="-1">Cisco Meraki</a><a href="https://www.veeam.com" target="_blank" rel="noopener" tabindex="-1">Veeam</a><a href="https://www.citrix.com" target="_blank" rel="noopener" tabindex="-1">Citrix</a><a href="https://www.parallels.com" target="_blank" rel="noopener" tabindex="-1">Parallels</a><a href="https://learn.microsoft.com/powershell/" target="_blank" rel="noopener" tabindex="-1">PowerShell</a><a href="https://www.python.org" target="_blank" rel="noopener" tabindex="-1">Python</a><a href="https://www.gnu.org/software/bash/" target="_blank" rel="noopener" tabindex="-1">Bash</a><a href="https://www.postgresql.org" target="_blank" rel="noopener" tabindex="-1">PostgreSQL</a><a href="https://www.docker.com" target="_blank" rel="noopener" tabindex="-1">Docker</a><a href="https://github.com/features/actions" target="_blank" rel="noopener" tabindex="-1">GitHub Actions (CI/CD)</a><a href="https://www.mitel.com" target="_blank" rel="noopener" tabindex="-1">Mitel</a><a href="https://www.ringcentral.com" target="_blank" rel="noopener" tabindex="-1">RingCentral</a><a href="https://www.zendesk.com" target="_blank" rel="noopener" tabindex="-1">Zendesk</a></span>
     </div>
   </div>
-</section>
-
-<section id="experience">
   <div class="wrap">
     <div class="bg-grid">
       <div>
-        <span class="mini-label">Experience</span>
         <!-- Rendered live from resume.html; the markup below is the no-JS fallback. -->
-        <div id="xp-list" class="xp-list">
+        <div id="xp-list" class="xp-list" data-drag-scroll>
           <div class="xp">
             <div class="xp-head">
               <span class="xp-co"><a href="https://stewarthg.com" target="_blank" rel="noopener">Stewart Holdings Group</a></span>
@@ -1103,10 +1252,6 @@
               <li>Migrated legacy infrastructure to modern cloud identity and security on <strong>Microsoft Entra, Intune, and Defender</strong>.</li>
               <li>Built PowerShell and Python automation for user provisioning, license management, and ticket triage.</li>
             </ul>
-            <details class="xp-skills">
-              <summary>Skills &amp; tools</summary>
-              <div class="skills-tags"><span>Microsoft Entra ID</span><span>Active Directory</span><span>Intune (MDM)</span><span>Microsoft Purview</span><span>Microsoft Defender</span><span>Cisco DUO</span><span>Abnormal Security</span><span>Netskope SD-WAN</span><span>Windows</span><span>macOS</span><span>Linux</span><span>Microsoft 365</span><span>Cisco Meraki</span><span>Veeam</span><span>Citrix</span><span>Parallels</span><span>PowerShell</span><span>Python</span><span>Bash</span><span>PostgreSQL</span><span>Docker</span><span>GitHub Actions (CI/CD)</span><span>Mitel</span><span>RingCentral</span></div>
-            </details>
           </div>
           <div class="xp">
             <div class="xp-head">
@@ -1115,10 +1260,6 @@
             </div>
             <div class="xp-role">IT Support</div>
             <p class="xp-scope">Endpoint support and device configuration for a national homebuilder operating ~90 offices across roughly 20 U.S. states.</p>
-            <details class="xp-skills">
-              <summary>Skills &amp; tools</summary>
-              <div class="skills-tags"><span>Windows</span><span>Microsoft 365</span><span>Zendesk</span></div>
-            </details>
           </div>
           <div class="xp">
             <div class="xp-head">
@@ -1129,20 +1270,36 @@
             <p class="xp-scope">Frontline technology support for COVID-19 vaccination sites operated by Harris County, the third-largest county in the U.S.</p>
           </div>
         </div>
-        <a class="resume-link" href="resume.html">full resume</a>
       </div>
-      <div class="bg-card">
-        <span class="mini-label">Skills</span>
-        <!-- Enterprise IT tools now live inline on the jobs that used them
-             (see .xp-skills above), not a separate flat list — this card is
-             just the Software & AI project rail. Rendered live from
-             resume.html for Experience; the rail below is static, hand-
-             curated data (renderProjRail), not resume-derived. -->
+      <div>
+        <!-- Enterprise IT tools now live in the all-skills ticker above
+             (see #all-skills-ticker), not here — this card is just the
+             Software & AI project rail. Rendered live from resume.html for
+             Experience; the rail below is static, hand-curated data
+             (renderProjRail), not resume-derived. -->
         <div id="skills-list" class="skills">
-          <div class="proj-ambition">One ambition runs under most of this: a Xen VM mesh aiming for real OS-agnosticism on one machine. <strong>macOS and Windows run as first-class guests,</strong> Apple's own ecosystem tools included, and Fortnite's anti-cheat too, which is notoriously hostile to virtualization, all <strong>orchestrated from a single Wayland Linux desktop.</strong> Everything below is a piece of getting there, or research and tooling built alongside it.</div>
-          <div id="proj-legend" class="proj-legend"></div>
-          <div id="proj-rail" class="proj-rail"></div>
+          <!-- proj-rail-scroll is the clipping/scrolling viewport (breaks out
+               full-bleed on desktop, see its CSS); #proj-rail itself sizes to
+               its own intrinsic content width (width:max-content on desktop)
+               so its own ::before connector line — absolutely positioned,
+               left:0/right:0 — spans the FULL scrollable content and scrolls
+               with it, not just the visible viewport slice. Same "scroll
+               wrapper around a wider intrinsic child" shape as Work's own
+               .carousel-viewport/.carousel-track split. -->
+          <div class="proj-rail-scroll" data-drag-scroll>
+            <div id="proj-rail" class="proj-rail"></div>
+          </div>
         </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="work" aria-label="Work">
+  <div class="wrap">
+    <div class="carousel live-app-carousel" id="live-app-carousel" aria-roledescription="carousel" aria-label="Live apps">
+      <div class="carousel-viewport">
+        <div class="carousel-track" id="live-apps-track"></div>
       </div>
     </div>
   </div>
@@ -1750,6 +1907,155 @@
     'David Weekley Homes': ['Windows', 'Microsoft 365', 'Zendesk']
   };
 
+  // Each ticker tag links out to its vendor/maker's own site — Wikipedia
+  // only where there genuinely isn't a single vendor to send someone to
+  // (Linux: a kernel with many distributions, no one canonical site).
+  // Open-source projects with a real official home (Python, Bash,
+  // PostgreSQL) get THAT, not Wikipedia — more useful than an encyclopedia
+  // summary. Any future tag with no entry here falls back to a Wikipedia
+  // search rather than a dead link.
+  var SKILL_LINKS = {
+    'Microsoft Entra ID': 'https://www.microsoft.com/en-us/security/business/identity-access/microsoft-entra-id',
+    'Active Directory': 'https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/virtual-dc/active-directory-domain-services-overview',
+    'Intune (MDM)': 'https://www.microsoft.com/en-us/security/business/microsoft-intune',
+    'Microsoft Purview': 'https://www.microsoft.com/en-us/security/business/microsoft-purview',
+    'Microsoft Defender': 'https://www.microsoft.com/en-us/security/business/microsoft-defender',
+    'Cisco DUO': 'https://duo.com',
+    'Abnormal Security': 'https://abnormalsecurity.com',
+    'Netskope SD-WAN': 'https://www.netskope.com',
+    'Windows': 'https://www.microsoft.com/windows',
+    'macOS': 'https://www.apple.com/macos/',
+    'Linux': 'https://en.wikipedia.org/wiki/Linux',
+    'Microsoft 365': 'https://www.microsoft.com/microsoft-365',
+    'Cisco Meraki': 'https://meraki.cisco.com',
+    'Veeam': 'https://www.veeam.com',
+    'Citrix': 'https://www.citrix.com',
+    'Parallels': 'https://www.parallels.com',
+    'PowerShell': 'https://learn.microsoft.com/powershell/',
+    'Python': 'https://www.python.org',
+    'Bash': 'https://www.gnu.org/software/bash/',
+    'PostgreSQL': 'https://www.postgresql.org',
+    'Docker': 'https://www.docker.com',
+    'GitHub Actions (CI/CD)': 'https://github.com/features/actions',
+    'Mitel': 'https://www.mitel.com',
+    'RingCentral': 'https://www.ringcentral.com',
+    'Zendesk': 'https://www.zendesk.com'
+  };
+  function skillHref(name) {
+    return SKILL_LINKS[name] || ('https://en.wikipedia.org/wiki/Special:Search?search=' + encodeURIComponent(name));
+  }
+
+  // A seamlessly-looping marquee for #all-skills-ticker: two tried-and-
+  // rejected per-job approaches (a wrap-to-many-rows fold, then an
+  // in-card ticker — both flagged by the operator, 2026-07-23) collapsed
+  // into ONE combined banner. Returns just the .skills-tags-track markup
+  // (caller supplies the outer element). The tag list renders TWICE back
+  // to back; initSkillsTicker() below slides the whole track left by up
+  // to one copy's width and wraps the position, so the reset is invisible.
+  // Each tag is a real link (skillHref()) to its vendor or Wikipedia.
+  function tagsTrackHtml(tools) {
+    var pills = tools.map(function(t) {
+      return '<a href="' + escape(skillHref(t)) + '" target="_blank" rel="noopener">' + escape(t) + '</a>';
+    }).join('');
+    var pillsDup = tools.map(function(t) {
+      return '<a href="' + escape(skillHref(t)) + '" target="_blank" rel="noopener" tabindex="-1">' + escape(t) + '</a>';
+    }).join('');
+    return '<div class="skills-tags-track">'
+      +   '<span class="tags-set">' + pills + '</span>'
+      +   '<span class="tags-set tags-set-dup" aria-hidden="true">' + pillsDup + '</span>'
+      + '</div>';
+  }
+
+  // Flattens every JOB_SKILLS list into one deduplicated set, first-seen
+  // order (so Stewart Holdings' 23 lead, then only David Weekley's
+  // non-overlapping Zendesk gets appended) — keeps the ticker and the
+  // static no-JS fallback from drifting out of sync with JOB_SKILLS itself.
+  function renderAllSkillsTicker() {
+    var host = document.getElementById('all-skills-ticker');
+    if (!host) return;
+    var seen = {}, all = [];
+    Object.keys(JOB_SKILLS).forEach(function(co) {
+      JOB_SKILLS[co].forEach(function(t) {
+        if (!seen[t]) { seen[t] = true; all.push(t); }
+      });
+    });
+    if (all.length) host.innerHTML = tagsTrackHtml(all);
+  }
+
+  // Drives the ticker's motion directly (rAF position, not a CSS
+  // @keyframes animation) specifically because a CSS animation has no
+  // clean way to hand control to a manual drag and back — pausing it mid-
+  // cycle and resuming later snaps to wherever the animation's OWN clock
+  // says it should be, not wherever the drag left it. A plain tracked
+  // number sidesteps that: auto-scroll decrements it every frame, a drag
+  // sets it directly, and stopping either one just stops touching it.
+  // pos lives in (-half, 0] — half is one copy's pixel width (post-dedup,
+  // post-render, so it's measured, not guessed) — and normalize() wraps it
+  // back into range every frame, which is what makes the loop seamless.
+  function initSkillsTicker() {
+    var wrap = document.getElementById('all-skills-ticker');
+    var track = wrap && wrap.querySelector('.skills-tags-track');
+    if (!track) return;
+    var SPEED = 40; // px/sec — constant regardless of tag-list length
+    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var pos = 0, half = 1, hovering = false, dragging = false, moved = false;
+    var dragStartX = 0, dragStartPos = 0, lastTs = null;
+
+    function measure() { half = (track.scrollWidth / 2) || 1; }
+    measure();
+    window.addEventListener('resize', measure);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+
+    function normalize() {
+      while (pos <= -half) pos += half;
+      while (pos > 0) pos -= half;
+    }
+    function paint() { track.style.transform = 'translateX(' + pos.toFixed(2) + 'px)'; }
+
+    function frame(ts) {
+      if (lastTs == null) lastTs = ts;
+      var dt = (ts - lastTs) / 1000;
+      lastTs = ts;
+      if (!dragging && !hovering && !reduced) {
+        pos -= SPEED * dt;
+        normalize();
+        paint();
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    wrap.addEventListener('mouseenter', function() { hovering = true; });
+    wrap.addEventListener('mouseleave', function() { hovering = false; });
+
+    track.addEventListener('mousedown', function(e) {
+      dragging = true; moved = false;
+      dragStartX = e.pageX; dragStartPos = pos;
+      wrap.classList.add('is-dragging');
+      e.preventDefault();
+    });
+    window.addEventListener('mousemove', function(e) {
+      if (!dragging) return;
+      var dx = e.pageX - dragStartX;
+      if (Math.abs(dx) > 3) moved = true;
+      pos = dragStartPos + dx;
+      normalize();
+      paint();
+    });
+    function endDrag() {
+      if (!dragging) return;
+      dragging = false;
+      wrap.classList.remove('is-dragging');
+    }
+    window.addEventListener('mouseup', endDrag);
+    window.addEventListener('blur', endDrag);
+    // Suppress the click a drag would otherwise leave on a tag's link.
+    track.addEventListener('click', function(e) {
+      if (moved) { e.preventDefault(); e.stopPropagation(); }
+      moved = false;
+    }, true);
+  }
+
   function renderResumeXp(doc) {
     var host = document.getElementById('xp-list');
     var jobs = doc.querySelectorAll('.job');
@@ -1767,7 +2073,6 @@
       var when = rtext(job.querySelector('.job-when'));
       var scope = job.querySelector('.job-scope');
       var bullets = job.querySelectorAll('ul.bullets li');
-      var tools = JOB_SKILLS[co];
       html += '<div class="xp">'
         +   '<div class="xp-head">'
         +     '<span class="xp-co">' + coHtml + '</span>'
@@ -1776,7 +2081,6 @@
         +   (role ? '<div class="xp-role">' + escape(role) + '</div>' : '')
         +   (scope ? '<p class="xp-scope">' + scope.innerHTML + '</p>' : '')
         +   (bullets.length ? '<ul class="xp-bullets">' + Array.prototype.map.call(bullets, function(li) { return '<li>' + li.innerHTML + '</li>'; }).join('') + '</ul>' : '')
-        +   (tools && tools.length ? '<details class="xp-skills"><summary>Skills &amp; tools</summary><div class="skills-tags">' + tools.map(function(t) { return '<span>' + escape(t) + '</span>'; }).join('') + '</div></details>' : '')
         + '</div>';
     });
     host.innerHTML = html;
@@ -1790,19 +2094,11 @@
   // security=green, web=violet (see --accent/--accent-cool/--green/--violet).
   var DOMAIN_COLOR = { ml: 'var(--accent)', systems: 'var(--accent-cool)', security: 'var(--green)', web: 'var(--violet)' };
   var SOFTWARE_TIMELINE = [
-    { name: 'Like-Us', when: 'Mar–Jul 2026', domain: 'ml',
-      identity: 'Causal activation-patching research testing whether a short system prompt can interrupt escalating LLM conversational loops, across several open-weight models.' },
-    { name: 'conker', when: 'Mar 2026 (3 days)', domain: 'ml',
-      identity: 'A 3-day sprint that found and fixed a benchmark-inflating causal-mask leak across 13 model branches. That incident shaped everything downstream in this lineage.' },
-    { name: 'conker-detect', when: 'Mar 2026', domain: 'security',
-      identity: 'Forensic audit CLI catching structural leakage in ML checkpoints and behavioral cheating in live model APIs.' },
-    { name: 'conker-ledger', when: 'Mar 2026', domain: 'ml',
-      identity: 'Hand-written SVG charting and evidence-gated claim-promotion tooling, so a public result can’t be overstated past what its own audit actually proved.' },
     { name: 'chronohorn', when: 'Mar–Jul 2026', domain: 'ml', ongoing: true,
       identity: 'A from-scratch ML research platform: experiment tracking, architecture search, and multi-GPU fleet orchestration for a custom recurrent sequence model.' },
     { name: 'decepticons', when: 'Mar–Jul 2026', domain: 'ml', ongoing: true,
       identity: 'The generalized, PyPI-published kernel that grew out of conker’s incident. Backend-neutral sequence-model primitives, still maintained today.' },
-    { name: 'heinrich', when: 'Mar–Jul 2026', domain: 'ml', ongoing: true, peak: true, workKey: 'heinrich',
+    { name: 'heinrich', when: 'Mar–Jul 2026', domain: 'ml', ongoing: true, peak: true,
       identity: 'A model-forensics instrument measuring what an LLM actually computes: residual-stream geometry, attention, activations. Built for both safety research and adversarial backdoor-trigger discovery.',
       hardest: 'Raw model internals are just very-high-dimensional numbers; nothing about them wants to be looked at. Rendering 576 principal components and 48,660 tokens in real time, and making the result beautiful instead of just correct, is the hard part.' },
     { name: 'neo', when: 'Apr–Jun 2026', domain: 'systems',
@@ -1810,7 +2106,7 @@
     { name: 'remix-etherscan-mcp', when: 'Apr–Jun 2026', domain: 'web',
       identity: 'A 119-tool MCP server wrapping Ethereum chain data, a local Solidity workspace, and EVM simulation into one Claude-drivable toolkit.' },
     { name: 'rotten-apple', when: 'May 2026 – present', domain: 'systems', ongoing: true, peak: true,
-      identity: 'A Rust Xen hypervisor toolkit that lifts a bare-metal machine into dom0 and manages guest VMs. This is the infrastructure behind the OS-agnosticism ambition above.',
+      identity: 'A Rust Xen hypervisor toolkit that lifts a bare-metal machine into dom0 and manages guest VMs, aiming at real OS-agnosticism on one machine: macOS and Windows as first-class guests, orchestrated from a single Wayland Linux desktop.',
       hardest: 'Xen is normally configured by someone who already knows the exact machine underneath it. rotten-apple has to work out the whole hardware picture cold: which cores are efficiency cores, which GPU can be safely handed off, what the disk and boot layout will tolerate, on anything from a laptop to a 64-core server, with no human forming an opinion about the hardware first.' },
     { name: 'ndrchst', when: 'May–Jun 2026', domain: 'systems',
       identity: 'A single-machine Minecraft server control plane with a self-updating desktop launcher, diagnosing and fixing a real Docker networking bug along the way.' },
@@ -1846,22 +2142,18 @@
 
   function renderProjRail() {
     var rail = document.getElementById('proj-rail');
-    var legend = document.getElementById('proj-legend');
     if (!rail) return;
-    var seen = {};
-    var legendHtml = '';
-    SOFTWARE_TIMELINE.forEach(function(p) {
-      if (seen[p.domain]) return;
-      seen[p.domain] = true;
-      legendHtml += '<span style="--dot:' + DOMAIN_COLOR[p.domain] + '"><i></i>' + escape(p.domain) + '</span>';
-    });
-    if (legend) legend.innerHTML = legendHtml;
 
+    // No shared legend — each node names its own domain directly above its
+    // dot instead (.proj-domain-label), so a card is self-explanatory
+    // without cross-referencing a color key elsewhere on the page.
     rail.innerHTML = SOFTWARE_TIMELINE.map(function(p) {
       var dot = DOMAIN_COLOR[p.domain] || 'var(--fg-mute)';
       var nameHtml = (p.workKey ? '<a href="#work=' + escape(p.workKey) + '">' + escape(p.name) + '</a>' : escape(p.name));
+      var domainLabel = '<span class="proj-domain-label">' + escape(p.domain) + '</span>';
       if (p.peak) {
         return '<div class="proj-node" style="--dot:' + dot + '"' + (p.ongoing ? ' data-ongoing' : '') + '>'
+          +   domainLabel
           +   '<div class="proj-peak">'
           +     '<div class="proj-peak-head"><span class="proj-name">' + nameHtml + '</span><span class="proj-when">' + escape(p.when) + '</span></div>'
           +     '<p class="proj-identity">' + escape(p.identity) + '</p>'
@@ -1869,8 +2161,13 @@
           +   '</div>'
           + '</div>';
       }
+      // open by default (operator call, 2026-07-23: the whole rail reads
+      // "auto expanded" now) — still a real <details>, so a visitor CAN
+      // collapse one back down if they want, this just stops with every
+      // non-peak node starting closed.
       return '<div class="proj-node" style="--dot:' + dot + '"' + (p.ongoing ? ' data-ongoing' : '') + '>'
-        +   '<details>'
+        +   domainLabel
+        +   '<details open>'
         +     '<summary><span class="proj-name">' + escape(p.name) + '</span><span class="proj-when">' + escape(p.when) + '</span></summary>'
         +     '<p>' + escape(p.identity) + '</p>'
         +   '</details>'
@@ -1911,12 +2208,12 @@
     // that's what this is: a real content-level zoom-out (see syncZoom()),
     // not another aspect trick. 0.7 is a first guess, mobile only.
     { key: 'handlingtheloop', label: 'handlingtheloop', url: 'https://handlingtheloop.com', maxAspect: 0.65, mobileZoom: 0.7 },
-    // A dashboard of charts/metrics, not a scrolling page — same reasoning,
-    // a little more vertical room than the other two for stacked panels.
-    { key: 'heinrich', label: 'heinrich', url: 'https://hcirnieh.com/observatory/', maxAspect: 0.72 },
-    // decepticons and chronohorn pulled from the showcase 2026-07-23 (operator
-    // call — still real, ongoing projects, just not embedded live here; they
-    // stay on the Skills rail above).
+    // heinrich, decepticons, and chronohorn pulled from the showcase
+    // 2026-07-23 (operator call — heinrich "for now", the other two
+    // standing) — still real, ongoing projects, just not embedded live
+    // here; they stay on the Skills rail above. heinrich's SOFTWARE_TIMELINE
+    // entry also dropped its workKey while it's out, so its Skills-rail
+    // name renders as plain text instead of a dead #work= link.
     // cultural-infrastructure pulled 2026-07-19 (frame-ancestors/X-Frame-Options still
     // blocking as of that date) — re-add once it stops refusing to be framed.
     // monsterhouse.live (apex) embeds the cookie-free marketing/showcase build.
@@ -2563,7 +2860,53 @@
     });
   }
 
-  function start() { load(); syncResume(); renderProjRail(); initLiveApps(); initMayasabhaEgg(); }   // load() builds cards; syncResume() fills Experience; renderProjRail() fills the Software & AI timeline
+  // Mouse-drag panning for the read-only horizontal rails (.xp-list and
+  // .proj-rail-scroll, marked with data-drag-scroll — the all-skills
+  // ticker is a separate always-on marquee, see tagsTrackHtml(), so it
+  // doesn't need manual scrolling at all) — desktop only (matches every other
+  // desktop/mobile split in this file): a mouse has no native
+  // horizontal-scroll gesture the way a trackpad/touch swipe does.
+  // Delegated on document (not queried once at load) since #proj-rail gets
+  // recreated by renderProjRail() — a direct listener would go stale the
+  // instant it re-renders. Safe here specifically because these are
+  // plain card rows with nothing interactive underneath to fight a drag
+  // gesture (unlike Work's carousel, whose own comment explains why IT
+  // still has no custom drag/touch handling: real iframes live inside it).
+  (function() {
+    var active = null, startX = 0, startScroll = 0, dragged = false;
+    document.addEventListener('mousedown', function(e) {
+      if (!window.matchMedia('(min-width: 760px)').matches) return;
+      var el = e.target.closest('[data-drag-scroll]');
+      if (!el) return;
+      active = el; startX = e.pageX; startScroll = el.scrollLeft; dragged = false;
+      el.classList.add('is-dragging');
+    });
+    document.addEventListener('mousemove', function(e) {
+      if (!active) return;
+      var dx = e.pageX - startX;
+      if (Math.abs(dx) > 3) dragged = true;
+      active.scrollLeft = startScroll - dx;
+    });
+    function release() {
+      if (active) active.classList.remove('is-dragging');
+      active = null;
+    }
+    document.addEventListener('mouseup', release);
+    document.addEventListener('mouseleave', release);
+    // Suppress the click a drag gesture would otherwise leave behind (e.g.
+    // toggling a <details> or following a project/company link) — capture
+    // phase so this runs before the target's own click handler. A plain
+    // click (mousedown+mouseup with no real movement) never sets `dragged`,
+    // so ordinary clicks on links/summaries inside these rails are untouched.
+    document.addEventListener('click', function(e) {
+      if (dragged && e.target.closest('[data-drag-scroll]')) {
+        e.preventDefault(); e.stopPropagation();
+      }
+      dragged = false;
+    }, true);
+  })();
+
+  function start() { load(); syncResume(); renderProjRail(); renderAllSkillsTicker(); initSkillsTicker(); initLiveApps(); initMayasabhaEgg(); }   // load() builds cards; syncResume() fills Experience; renderProjRail() fills the Software & AI timeline; renderAllSkillsTicker() fills the seam banner, initSkillsTicker() drives it
   if (document.readyState !== 'loading') start();
   else document.addEventListener('DOMContentLoaded', start);
 })();
