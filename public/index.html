@@ -473,6 +473,23 @@
         margin: 0;
       }
     }
+    /* Activity's card is a flex slide (flex:0 0 100% of the carousel
+       viewport, see .carousel-track > .card above) so on a wide desktop
+       .wrap it stretched to the full ~1400px+ available width — but the
+       actual content inside caps out around ~700px (264px media + 34px
+       gap + the .card p/.card-readme ch-based max-widths below), so the
+       card's own border/background just kept going hundreds of px past
+       where the text stopped, reading as the card bleeding off to the
+       right with nothing in it. Capping the VIEWPORT (not .card itself)
+       lets the track and card — both sized off their parent, block/
+       flex-basis:100% — inherit the narrower box for free: the clip
+       boundary and the card's edge stay exactly in sync, so no sliver of
+       a neighboring slide can peek in at rest (which capping just .card
+       would risk, since the viewport would then be wider than the card
+       it's supposed to be clipping to). */
+    @media (min-width: 720px) {
+      #work-carousel .carousel-viewport { max-width: 1080px; justify-self: center; }
+    }
 
     /* Live app embed (Work): reuses the SAME one-at-a-time carousel chrome as
        Activity (.carousel/.carousel-viewport/.carousel-track/.carousel-arrow/
@@ -1951,18 +1968,13 @@
       if (document.hidden) stopAuto(); else startAuto();
     });
 
-    // Touch swipe
-    var touchX = null;
-    track.addEventListener('touchstart', function(e) {
-      touchX = e.touches[0].clientX; stopAuto();
-    }, { passive: true });
-    track.addEventListener('touchend', function(e) {
-      if (touchX == null) return;
-      var dx = e.changedTouches[0].clientX - touchX;
-      if (Math.abs(dx) > 40) (dx < 0 ? nextSlide : prevSlide)();
-      touchX = null;
-      startAuto();
-    }, { passive: true });
+    // No separate touchstart/touchend swipe handler: Pointer Events (above)
+    // already cover touch — a real device confirmed a leftover legacy
+    // touch listener here fired ALONGSIDE the pointer-based drag on the
+    // same swipe, so one gesture called nextSlide()/prevSlide() twice
+    // (once from endDrag()'s pointerup, once from touchend) — the actual
+    // cause of "swipe skips a card." Work's carousel (initLiveApps) never
+    // had this second listener and never showed the bug; same shape here.
 
     // Keep the viewport height in sync as layout settles (fonts, images, rotate).
     var rT = null;
