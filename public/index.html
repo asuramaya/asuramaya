@@ -595,10 +595,20 @@
        Firefox/Safari on a mouse+keyboard OS). Touch devices use thin overlay
        scrollbars with no reserved gutter — there's no scrollbar to hide, so
        the 20px was pure overshoot, pushing the embedded page's own
-       right-edge content (e.g. decepticons' "GitHub" nav item, flush to ITS
-       page's right edge) 20px past the visible clip and letting iOS Safari's
-       touch scrolling pan sideways into that dead 20px strip. */
+       right-edge content (e.g. a nav item flush to ITS page's right edge)
+       20px past the visible clip and letting iOS Safari's touch scrolling
+       pan sideways into that dead 20px strip.
+       SAME BUG, DESKTOP: a fixed-layout app (hector-vector, handlingtheloop,
+       heinrich — data-fixed-layout, see LIVE_APPS' maxAspect comments) is a
+       canvas/workbench UI with no page-level scroll of its own, so there is
+       no native scrollbar for this trick to hide — the 20px was silently
+       cropping real UI flush to the app's own right edge on every desktop
+       load (persisted across multiple passes because every prior fix here
+       targeted scroll-drift/focus-scroll, never this static overscan).
+       Reflowing pages (no maxAspect) keep the overscan; fixed-layout ones
+       don't get it at all. */
     .live-app-iframe { width: calc(100% + 20px); height: 100%; border: 0; display: block; }
+    .live-app-card[data-fixed-layout] .live-app-iframe { width: 100%; }
     @media (max-width: 700px) {
       .live-app-frame-wrap { height: 74vh; }
       .live-app-iframe { width: 100%; }
@@ -1904,8 +1914,9 @@
     // A dashboard of charts/metrics, not a scrolling page — same reasoning,
     // a little more vertical room than the other two for stacked panels.
     { key: 'heinrich', label: 'heinrich', url: 'https://hcirnieh.com/observatory/', maxAspect: 0.72 },
-    { key: 'decepticons', label: 'decepticons', url: 'https://decepticons.win/' },
-    { key: 'chronohorn', label: 'chronohorn', url: 'https://chronohorn.com/' },
+    // decepticons and chronohorn pulled from the showcase 2026-07-23 (operator
+    // call — still real, ongoing projects, just not embedded live here; they
+    // stay on the Skills rail above).
     // cultural-infrastructure pulled 2026-07-19 (frame-ancestors/X-Frame-Options still
     // blocking as of that date) — re-add once it stops refusing to be framed.
     // monsterhouse.live (apex) embeds the cookie-free marketing/showcase build.
@@ -1918,8 +1929,7 @@
     { key: 'monsterhouse', label: 'monsterhouse', url: 'https://monsterhouse.live/', appUrl: 'https://my.monsterhouse.live' }
     // Framing checked clean (or fixed): handlingtheloop since 07-17, monsterhouse's
     // apex since 07-19 (Jenny dropped a flat X-Frame-Options: DENY in favor of
-    // CSP frame-ancestors, which can actually express an allowlist), decepticons.win
-    // + chronohorn.com from their own Workers Assets defaults.
+    // CSP frame-ancestors, which can actually express an allowlist).
   ];
 
   function initLiveApps() {
@@ -1966,7 +1976,8 @@
     // (handlingtheloop) would otherwise risk showing two simultaneous "peers"
     // of itself if a neighbor warmed up in the background.
     track.innerHTML = LIVE_APPS.map(function(app) {
-      return '<article class="live-app-card" data-key="' + escape(app.key) + '">' +
+      return '<article class="live-app-card" data-key="' + escape(app.key) + '"' +
+          (app.maxAspect ? ' data-fixed-layout="1"' : '') + '>' +
           '<div class="live-app-frame-wrap">' +
             '<div class="live-app-iframe-scaler">' +
               '<iframe class="live-app-iframe" title="' + escape(app.label) + ' — live" loading="lazy" allowfullscreen src="' + app.url + '"></iframe>' +
@@ -2241,16 +2252,18 @@
         var h = narrow ? avail : Math.max(320, Math.min(avail, cardWidth * maxAspect));
         var wrap = cards[i].querySelector('.live-app-frame-wrap');
         if (wrap) wrap.style.height = h + 'px';
-        // The CARD itself (not the wrap) gets the full, constant `avail` —
-        // every card is the same fixed-height slot regardless of its own
-        // app's cap, and .live-app-card's align-content:center (CSS) puts a
-        // shorter wrap in the middle of that slot instead of pinned to its
-        // top. That's what makes swapping between a capped and an uncapped
-        // app expand/contract outward from the center rather than only
-        // growing downward — and it keeps the viewport (sized off the
-        // card, in fitHeight() below) constant too, so the footer never
-        // shifts as you swap between apps of different aspect.
-        cards[i].style.height = avail + 'px';
+        // The CARD used to be pinned to the full, constant `avail` regardless
+        // of the wrap's own aspect cap — deliberately, so the footer never
+        // shifted as you swapped between apps. On a tall desktop viewport
+        // that meant a big real gap between `avail` and a 0.65-0.72-aspect
+        // wrap, and align-content:center turned that gap into equal dead
+        // black bands above and below the window — confirmed on a real
+        // desktop screenshot (hector-vector). The footer moving a little
+        // between apps of different aspect is the smaller cost; matching
+        // the card to the wrap's actual height (fitHeight() below re-measures
+        // off THIS, so the viewport shrinks to hug it too, already animated
+        // via .carousel-viewport's own height transition) is worth it.
+        cards[i].style.height = h + 'px';
       }
     }
 
