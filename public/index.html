@@ -38,31 +38,18 @@
       --sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    /* proximity, not mandatory: a gentle magnet, not a rail — it only pulls
-       when a scroll ends already close to #work's own snap point (below),
-       normal scrolling everywhere else on the page is untouched. This is
-       the "settles into place without fiddling" behavior for Work
-       specifically; nothing else opts in. */
-    html { scroll-behavior: smooth; scroll-snap-type: y proximity; overscroll-behavior-y: contain; }
+    html { scroll-behavior: smooth; }
     body {
       background: var(--bg); color: var(--fg);
       font-family: var(--sans); font-size: 16px; line-height: 1.65;
       -webkit-font-smoothing: antialiased; min-height: 100vh;
       padding-bottom: 56px;   /* clear the fixed footer chin */
-      /* A drag inside a live-app embed that reaches the end of ITS OWN
-         scrollable content can chain the leftover gesture to the page
-         (confirmed iOS Safari behavior, and frame-wrap's overflow:clip
-         means it can't absorb the chain itself — there's nothing there to
-         stop at). That nudges the page's scroll position by a few px right
-         around #work's snap point, which without this would flap
-         checkMagnetized()'s state. contain stops the chain here instead of
-         letting it move the document. */
-      overscroll-behavior-y: contain;
-      /* Guards the Work carousel's 100vw breakout below: 100vw can be a hair
-         wider than the true visible viewport when a vertical scrollbar is
-         present (it's a layout-viewport unit, scrollbar gutter included on
-         most platforms), which would otherwise show as a few px of stray
-         horizontal scroll. */
+      /* Guards every full-bleed 100vw breakout on the page (the all-skills
+         ticker, its popup, the live-app modal on mobile, the Skills rail):
+         100vw can be a hair wider than the true visible viewport when a
+         vertical scrollbar is present (it's a layout-viewport unit,
+         scrollbar gutter included on most platforms), which would
+         otherwise show as a few px of stray horizontal scroll. */
       overflow-x: hidden;
     }
     @media (max-width: 600px) { body { padding-bottom: 60px; } }
@@ -75,20 +62,7 @@
     h1, h2, h3 { font-family: var(--mono); font-weight: 700; letter-spacing: -0.01em; }
 
     /* Topbar */
-    .topbar { position: sticky; top: 0; z-index: 10; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); transition: max-height 0.3s ease, border-color 0.3s ease; max-height: 200px; }
-    /* While magnetized on an app (see checkMagnetized() in initLiveApps()):
-       the header doesn't swap to show the app name anymore, it just goes
-       away — the name lives in the footer alongside the arrows (see
-       .footer-work-link below), so nothing is lost, and the whole header
-       row goes back to the embed. Was mobile-only; now every width, so a
-       magnetized embed reads as truly full-screen on desktop too, not
-       just "the tall part of the window" — "let them take the whole
-       screen and the magnet can anchor them so it feels congruent"
-       (operator, 2026-07-23). max-height collapse (not display:none) so
-       it's an animated retreat, not a snap, and overflow:hidden clips its
-       still-full-size .wrap so nothing inside needs its own separate
-       hiding. */
-    .topbar.work-magnetized { max-height: 0; overflow: hidden; border-color: transparent; }
+    .topbar { position: sticky; top: 0; z-index: 10; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
     .topbar .wrap { display: flex; align-items: center; justify-content: space-between; padding-top: 14px; padding-bottom: 14px; }
     .brand-group { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
     .brand { font-family: var(--mono); font-size: 1rem; font-weight: 700; color: var(--fg); letter-spacing: 0.02em; }
@@ -141,12 +115,12 @@
     /* Cards (carousel: one-at-a-time hero) */
     .carousel { display: grid; gap: 28px; }
     .carousel-viewport {
-      /* clip, not hidden: same fix as .live-app-carousel .carousel-viewport
-         (which overrides this to clip already, for Work specifically) —
-         overflow:hidden still leaves a real scroll container behind that
-         a focused link (every Activity card is an <a>) can drag sideways
-         via the browser's own focus-scroll-into-view. clip removes the
-         scroll container outright. */
+      /* clip, not hidden: overflow:hidden still leaves a real scroll
+         container behind that a focused link (every Activity card is an
+         <a>) can drag sideways via the browser's own
+         focus-scroll-into-view. clip removes the scroll container
+         outright — same fix used on live-app-modal-body, one level up
+         from an iframe that can grab focus the same way. */
       overflow: clip;
       border-radius: 16px;
       padding: 8px 10px 24px;
@@ -496,175 +470,35 @@
       #work-carousel .carousel-viewport { max-width: 860px; justify-self: center; }
     }
 
-    /* Live app embed (Work): reuses the SAME one-at-a-time carousel chrome as
-       Activity (.carousel/.carousel-viewport/.carousel-track/.carousel-arrow/
-       .carousel-dots/.carousel-counter — see "Cards (carousel: one-at-a-time
-       hero)" above) rather than inventing a second carousel mechanism. Each
-       slide is a full-width card with its own iframe (native loading="lazy",
-       so scrolling near one is what loads it; nothing preloads its neighbors
-       — a room-based embed like handlingtheloop would otherwise show two
-       simultaneous "peers" of itself). No native scrollbar: navigation is
-       transform-driven (drag/arrows/dots), same as Activity, not
-       overflow-x:auto, so there's nothing for a scrollbar to attach to. */
-    /* scroll-snap-align pairs with html's proximity snapping above — landing
-       a scroll near Work gently settles it flush under the sticky header
-       instead of leaving it a few px off in either direction. scroll-margin
-       -top reserves room for that header (~55px measured, rounded up) so
-       the snap point sits BELOW it, not underneath it. */
-    #work { scroll-snap-align: start; scroll-margin-top: 64px; }
-    /* Mobile's header COLLAPSES the instant Work magnetizes (see
-       .topbar.work-magnetized) — the 64px reserved above assumed a header
-       that would still be there, so the snap settled 64px too low and
-       syncCardHeight()'s now-taller (header-gone) window ran that same
-       64px past the bottom, right under the fixed footer. Confirmed on a
-       real device: blank gap on top, footer covering the window. The snap
-       target and the collapsed header can't both be right at once — on
-       mobile nothing needs reserving, so the margin goes to 0. */
-    @media (max-width: 700px) {
-      #work { scroll-margin-top: 0; }
+    /* Work moved OUT of the inline scroll (operator call, 2026-07-23): a
+       live iframe sitting in the page's own scroll flow fought the scroll
+       constantly (that WAS the point of the old magnetize/header-collapse/
+       footer-swap machinery — making that fight feel deliberate). Simpler
+       fix: don't put it in the flow at all. #work is now one launch button
+       at the very bottom of the page; clicking it (or a Skills-rail
+       #work=<key> deep link) opens live-app-modal — the SAME fullscreen
+       modal every app already used for its "expand" affordance — except
+       now it's the ONLY way apps are shown, with its own prev/next between
+       them. See initLiveApps(). */
+    #work { padding: 40px 0; }
+    .work-launch {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+      width: 100%;
+      padding: 28px 32px;
+      background: var(--bg-2); border: 1px solid var(--line); border-radius: 12px;
+      color: var(--fg); text-align: left; cursor: pointer;
+      font-family: inherit;
+      transition: border-color 0.2s, background 0.2s, transform 0.2s;
     }
-    /* section's 56px top padding was sized as breathing room around a
-       heading — Work's own <h2> was dropped a while back (it was reading
-       as wasted space even then), so that padding has been pure dead
-       weight above the carousel ever since, just never reclaimed. Costs
-       nothing on desktop where there's room to spare; on a phone, where
-       syncCardHeight() is fighting for every px of the header-to-footer
-       gap, it was a real, visible chunk of blank space above the window —
-       confirmed on a real device screenshot. */
-    @media (max-width: 700px) {
-      #work { padding-top: 8px; }
+    .work-launch:hover, .work-launch:focus-visible {
+      border-color: var(--accent); background: var(--bg-3); transform: translateY(-2px);
     }
-    /* Breaks OUT of .wrap's var(--max) column — apps get the room a text
-       column was never sized for. Full 100vw so it's a true edge-relative
-       breakout (not just "somewhat wider"), then padding pulls the actual
-       content back in once the viewport exceeds ~1800px, so it doesn't turn
-       into an ridiculous stretched strip on an ultrawide monitor. body's
-       overflow-x:hidden (above) is the guard against 100vw's scrollbar-gutter
-       edge case introducing stray horizontal scroll. */
-    .live-app-carousel {
-      width: 100vw;
-      margin-left: calc(50% - 50vw);
-      margin-right: calc(50% - 50vw);
-      padding-left: max(16px, calc((100vw - 1800px) / 2));
-      padding-right: max(16px, calc((100vw - 1800px) / 2));
-      box-sizing: border-box;
-      opacity: 0; transform: translateY(28px);
-      transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .live-app-carousel.is-visible { opacity: 1; transform: translateY(0); }
-    /* align-content:center pairs with syncCardHeight() giving every card the
-       SAME fixed height (the full available space) while each card's own
-       .live-app-frame-wrap can be shorter (aspect-capped apps) — so a
-       shorter window sits centered in that fixed slot instead of pinned to
-       the top. Swapping between a capped and an uncapped app then expands
-       or contracts from the middle in both directions, not just downward
-       from a fixed top edge. */
-    .live-app-carousel .carousel-track > .live-app-card { flex: 0 0 100%; min-width: 0; display: grid; align-content: center; gap: 12px; }
-    /* Activity's shared .carousel-viewport pads 10px + bleeds -10px (net-zero
-       width, just breathing room for its cards' own shadows/rounded corners
-       against the overflow:hidden clip edge). live-app-frame-wrap already
-       does its own border-radius+overflow:hidden clipping, so that padding
-       layer buys nothing here — it's just one more percentage/margin pair
-       for a card width bug to hide in. Zeroed, not relied on. */
-    .live-app-carousel .carousel-viewport { padding: 0; margin: 0; }
-    /* overflow:hidden clips PAINTING but still creates a scroll container —
-       one a cross-origin embed grabbing focus on load can drag via the
-       browser's own focus-scroll-into-view, which reasons about layout
-       position and is blind to the transform this carousel actually
-       positions cards with (see the scroll-listener note in initLiveApps()
-       for how this was confirmed). overflow:clip removes the scroll
-       container entirely — nothing to drag — so it's the real fix; the JS
-       listener stays as a fallback for browsers without clip support. */
-    .live-app-carousel .carousel-viewport { overflow: clip; }
-    @media (prefers-reduced-motion: reduce) {
-      .live-app-carousel { transition: opacity 0.25s ease !important; transform: none !important; opacity: 1 !important; }
-    }
-    .live-app-frame-wrap {
-      position: relative;
-      border: 1px solid var(--line); border-radius: 10px;
-      /* clip, not hidden: this wraps a cross-origin iframe that can grab
-         focus on load, and overflow:hidden still leaves a real (if
-         invisible) scroll container behind for the browser's own
-         focus-scroll-into-view to drag sideways — the exact mechanism
-         already root-caused and fixed on .carousel-viewport (see its own
-         overflow:clip comment). Confirmed on real device screenshots this
-         bites frame-wrap too: decepticons/chronohorn content cut off on
-         the left with a real horizontal scrollbar visible. clip removes
-         the scroll container outright, same fix, one level deeper. */
-      overflow: clip;
-      overscroll-behavior: contain;
-      background: var(--bg-2);
-      /* Height is set per-card, inline, by syncCardHeight() — see its
-         comment in initLiveApps() for the full reasoning (chrome-aware AND
-         aspect-aware, continuous across the iPhone-to-4K range). This
-         min(88vh,840px) only survives as the no-JS fallback. The transition
-         (paired with align-content:center above) is what makes swapping
-         between a capped and an uncapped app read as expanding/contracting
-         from the middle, not snapping instantly. */
-      height: min(88vh, 840px);
-      transition: height 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
-      touch-action: pan-y; /* belt-and-suspenders against stray horizontal
-        touch pan on iOS Safari, on top of the width fix above */
-      /* The card is now JUST this box — no label, no foot line inside it —
-         so the window claims essentially the whole reclaimed vertical room. */
-    }
-    /* Inert by default (100%/100%, no transform) — syncZoom() gives an app
-       an inline transform:scale() + inverse-sized box here on mobile when
-       LIVE_APPS says it needs one (see mobileZoom there): the iframe's
-       document gets more effective CSS pixels to lay out into, which reads
-       as the same "zoom out" a phone's own pinch-zoom or a desktop
-       browser's page-zoom would give it, not a crop. */
-    .live-app-iframe-scaler { width: 100%; height: 100%; }
-    /* The embedded page is cross-origin — we can't restyle its own scrollbar,
-       so its native one renders inside our box, stacked next to asuramaya's
-       own page scrollbar ("double scrollbar"). Overscan the iframe by the
-       width of a native scrollbar (~20px) and let the wrap's overflow:hidden
-       clip that strip — the content still renders and still scrolls via
-       wheel/trackpad/touch, only the redundant scrollbar affordance is gone.
-       DESKTOP ONLY: this assumes a classic reserved-gutter scrollbar (Chrome/
-       Firefox/Safari on a mouse+keyboard OS). Touch devices use thin overlay
-       scrollbars with no reserved gutter — there's no scrollbar to hide, so
-       the 20px was pure overshoot, pushing the embedded page's own
-       right-edge content (e.g. a nav item flush to ITS page's right edge)
-       20px past the visible clip and letting iOS Safari's touch scrolling
-       pan sideways into that dead 20px strip.
-       SAME BUG, DESKTOP: a fixed-layout app (hector-vector, handlingtheloop,
-       heinrich — data-fixed-layout, see LIVE_APPS' maxAspect comments) is a
-       canvas/workbench UI with no page-level scroll of its own, so there is
-       no native scrollbar for this trick to hide — the 20px was silently
-       cropping real UI flush to the app's own right edge on every desktop
-       load (persisted across multiple passes because every prior fix here
-       targeted scroll-drift/focus-scroll, never this static overscan).
-       Reflowing pages (no maxAspect) keep the overscan; fixed-layout ones
-       don't get it at all. */
-    .live-app-iframe { width: calc(100% + 20px); height: 100%; border: 0; display: block; }
-    .live-app-card[data-fixed-layout] .live-app-iframe { width: 100%; }
-    @media (max-width: 700px) {
-      .live-app-frame-wrap { height: 74vh; }
-      .live-app-iframe { width: 100%; }
-      /* The breakout padding (max(16px, ...)) never got zeroed here like the
-         modal's equivalent already is — a real 32px-total width loss on top
-         of whatever the actual clipping bug turns out to be. */
-      .live-app-carousel { padding-left: 0; padding-right: 0; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .live-app-card { transition: opacity 0.25s ease !important; transform: none !important; opacity: 1 !important; }
-      .live-app-frame-wrap { transition: none !important; }
-    }
-
-    /* Expand affordance: restrained, low-contrast until you actually reach for it —
-       the small embed should read as calm, not chrome-heavy. */
-    .live-app-expand {
-      position: absolute; top: 12px; right: 12px; z-index: 2;
-      width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
-      border: 1px solid var(--line-2); border-radius: 8px;
-      background: rgba(20, 20, 25, 0.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-      color: var(--fg-dim); cursor: pointer; opacity: 0.55;
-      touch-action: manipulation; /* same double-tap-zoom guard as .carousel-controls */
-      transition: opacity 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-    }
-    .live-app-expand:hover, .live-app-expand:focus-visible { opacity: 1; border-color: var(--accent); color: var(--accent); }
-    .live-app-expand svg { width: 16px; height: 16px; }
+    .work-launch-row { display: flex; align-items: center; gap: 10px; }
+    .work-launch-label { font-family: var(--mono); font-weight: 700; font-size: 1.15rem; color: var(--fg); }
+    .work-launch:hover .work-launch-label { color: var(--accent); }
+    .work-launch-icon { width: 20px; height: 20px; color: var(--fg-mute); transition: color 0.2s; }
+    .work-launch:hover .work-launch-icon { color: var(--accent); }
+    .work-launch-sub { font-size: 0.92rem; color: var(--fg-mute); }
 
     /* Immersive modal: a scale+fade morph out of the small embed, not a hard-cut
        lightbox. Backdrop blur dims the page instead of replacing it. The frame
@@ -690,21 +524,54 @@
     .live-app-modal.is-open .live-app-modal-frame { opacity: 1; transform: scale(1); }
     .live-app-modal-body {
       position: absolute; inset: 0;
-      border-radius: 18px; overflow: hidden; background: var(--bg-2);
+      /* clip, not hidden: hidden still leaves a real (if invisible) scroll
+         container that a cross-origin iframe grabbing focus on load can
+         drag sideways via the browser's own focus-scroll-into-view — the
+         same mechanism already root-caused and fixed everywhere else this
+         embed's box shows up (.carousel-viewport, the old frame-wrap).
+         clip removes the scroll container outright. */
+      border-radius: 18px; overflow: clip; overscroll-behavior: contain; background: var(--bg-2);
       border: 1px solid var(--line-2); box-shadow: 0 40px 100px rgba(0, 0, 0, 0.55);
     }
-    /* The SAME iframe reparents in here on expand (not a second copy — a room-based
-       embed like handlingtheloop would otherwise show two simultaneous "peers" of
-       itself). .live-app-iframe already sizes it 100%/100%+scrollbar-overscan. */
+    /* One app's iframe lives in the modal body at a time — switching apps
+       (prev/next/dots, see initLiveApps()) tears the old one down and
+       builds a fresh one, not N iframes preloaded side by side; a
+       room-based embed like handlingtheloop would otherwise risk showing
+       two simultaneous "peers" of itself. */
+    /* Inert by default (100%/100%, no transform) — syncZoom() gives an app
+       an inline transform:scale() + inverse-sized box here on mobile when
+       LIVE_APPS says it needs one (see mobileZoom there): the iframe's
+       document gets more effective CSS pixels to lay out into, which reads
+       as the same "zoom out" a phone's own pinch-zoom or a desktop
+       browser's page-zoom would give it, not a crop. */
+    .live-app-iframe-scaler { width: 100%; height: 100%; }
+    /* The embedded page is cross-origin — we can't restyle its own scrollbar,
+       so its native one renders inside our box, stacked next to asuramaya's
+       own page scrollbar ("double scrollbar"). Overscan the iframe by the
+       width of a native scrollbar (~20px) and let the body's overflow:hidden
+       clip that strip — the content still renders and still scrolls via
+       wheel/trackpad/touch, only the redundant scrollbar affordance is gone. */
+    .live-app-iframe { width: calc(100% + 20px); height: 100%; border: 0; display: block; }
     /* Controls float ABOVE the frame, not inside it — .live-app-modal-body's own
        rounded corner + overflow:hidden would clip anything sitting right at its
        edge, which is exactly what was happening when they lived inside it. */
     .live-app-modal-controls { position: absolute; top: -46px; right: 0; z-index: 2; display: flex; gap: 8px; }
+    /* Prev/next between apps mirrors -controls above but on the LEFT, since
+       there's no longer a small inline card to hold its own arrows — the
+       modal is the only place apps are browsed now. */
+    .live-app-modal-nav { position: absolute; top: -46px; left: 0; z-index: 2; display: flex; align-items: center; gap: 10px; }
+    .live-app-modal-label {
+      font-family: var(--mono); font-weight: 600; font-size: 0.85rem; color: var(--fg-dim);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 30vw;
+    }
+    .live-app-modal-label:hover { color: var(--accent); text-decoration: none; }
+    .live-app-modal-counter { font-family: var(--mono); font-size: 0.78rem; color: var(--fg-mute); letter-spacing: 0.05em; }
     .live-app-modal-btn {
       width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
       border: 1px solid var(--line-2); border-radius: 8px;
       background: rgba(20, 20, 25, 0.65); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
       color: var(--fg-dim); cursor: pointer; opacity: 0.7;
+      font-size: 1rem; line-height: 1; font-family: var(--mono);
       transition: opacity 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     }
     .live-app-modal-btn:hover, .live-app-modal-btn:focus-visible { opacity: 1; border-color: var(--accent); color: var(--accent); }
@@ -720,6 +587,10 @@
       .live-app-modal-frame { width: 100vw; height: 100dvh; }
       .live-app-modal-body { border-radius: 0; }
       .live-app-modal-controls { top: 12px; right: 12px; }
+      .live-app-modal-nav { top: 12px; left: 12px; }
+      /* No room for the app name too, next to prev/next AND fullscreen/close
+         on a phone-width strip — the counter alone ("2 / 3") is enough context. */
+      .live-app-modal-label { display: none; }
     }
 
     /* Mayasabha easter egg: the crystal floor rippling like water */
@@ -846,9 +717,9 @@
        in-card ticker) with one combined, always-scrolling banner — same
        breakpoint on both mobile and desktop, unlike the other rails on
        this page, since there's no fixed-card-width problem here to gate
-       around. Full-bleed (100vw breakout, same formula as
-       .live-app-carousel) so it reads as a banner across the section's own
-       top seam, not one more thing boxed inside .wrap.
+       around. Full-bleed (100vw breakout, same formula as the live-app
+       modal's mobile frame) so it reads as a banner across the section's
+       own top seam, not one more thing boxed inside .wrap.
        Motion is JS-driven (initSkillsTicker(), not a CSS @keyframes
        animation) specifically so a manual drag can hand off to and from
        the auto-scroll cleanly — see that function's own comment for why a
@@ -1040,12 +911,11 @@
     /* Experience + Skills: horizontal rails on desktop. Below 760px both
        stay exactly as they were (a normal vertical stack — a phone reads a
        horizontal scroller worse than a vertical one, and there was no
-       "drip" complaint about mobile). Same full-bleed breakout formula as
-       .live-app-carousel (100vw + calc margins, 1800px effective content
-       cap), applied directly with no JS: this never needs Work's mobile-
-       only JS breakout override, because unlike Work this ISN'T active
-       below 760px at all, so the vw/scrollbar-gutter edge case that forced
-       JS there never comes up here. */
+       "drip" complaint about mobile). Same full-bleed breakout formula
+       used elsewhere on the page (100vw + calc margins, 1800px effective
+       content cap), applied directly with no JS: this isn't active below
+       760px at all, so the vw/scrollbar-gutter edge case that forces a JS
+       fallback on some other full-bleed elements never comes up here. */
     @media (min-width: 760px) {
       .xp-list {
         display: flex;
@@ -1168,67 +1038,6 @@
       footer { font-size: 0.76rem; }
       footer .row { gap: 12px; }
       footer .links { gap: 12px; }
-    }
-
-    /* The fixed footer chin doubles as the Work carousel's showcase chrome
-       (project name + nav) while Work is MAGNETIZED — always on screen
-       regardless of scroll position, so it doesn't cost the carousel its OWN
-       dedicated row for this (that space goes back to the app window
-       instead). Same breakout formula as .live-app-carousel so it lands
-       under its edges. Used to be desktop-only, with the header taking this
-       role on mobile instead — that meant splitting the same info across
-       BOTH header and footer, and it made the "which state am I in" problem
-       worse: real device screenshots showed the header already announcing
-       an app name while the section below was still mostly bio text, or
-       already mostly Experience. Now the footer carries the name on every
-       width, and mobile's header just collapses instead of swapping (see
-       .topbar.work-magnetized) — one source of truth for "which app," and
-       a whole reclaimed row on phones besides. */
-    /* Both variants are stacked in the SAME grid cell (not swapped via
-       [hidden]/display:none, which can't be transitioned — the opacity
-       rules below used to be declared but dead for exactly that reason)
-       so the crossfade is real and the footer's height stays put across
-       it instead of jumping between two differently-sized blocks. */
-    #site-footer { display: grid; }
-    #footer-default, .footer-work-nav { grid-area: 1 / 1; }
-    #footer-default {
-      transition: opacity 0.25s ease, visibility 0.25s ease;
-    }
-    #footer-default.is-away { opacity: 0; visibility: hidden; pointer-events: none; }
-    .footer-work-nav {
-      width: 100vw;
-      margin-left: calc(50% - 50vw);
-      margin-right: calc(50% - 50vw);
-      padding-left: max(16px, calc((100vw - 1800px) / 2));
-      padding-right: max(16px, calc((100vw - 1800px) / 2));
-      box-sizing: border-box;
-      /* Grid, not flex space-between: two EQUAL 1fr columns flank the
-         controls whether or not anything sits in them (the third column is
-         empty on purpose — an unfilled 1fr track still reserves its width),
-         which centers the arrows/dots/counter as a group in the middle of
-         the chin instead of pinning them to the right edge. The link stays
-         in column 1, unmoved. */
-      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 20px;
-      opacity: 0; visibility: hidden; pointer-events: none;
-      transition: opacity 0.25s ease, visibility 0.25s ease;
-    }
-    .footer-work-nav.is-shown { opacity: 1; visibility: visible; pointer-events: auto; }
-    .footer-work-link {
-      font-family: var(--mono); font-weight: 600; font-size: 0.85rem; color: var(--fg);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      justify-self: start;
-    }
-    .footer-work-link:hover { color: var(--accent); text-decoration: none; }
-    .footer-work-nav .carousel-controls { justify-self: center; }
-    @media (max-width: 700px) {
-      /* The 3-column centering grid assumes room to spare either side of
-         the controls — a phone doesn't have it once the link is sharing
-         the row too. Plain space-between: name gets what's left after the
-         controls claim what they need, still truncates via ellipsis if
-         that's tight. First pass; revisit if it reads as cramped. */
-      .footer-work-nav { display: flex; justify-content: space-between; }
-      .footer-work-link { justify-self: unset; flex: 1 1 auto; min-width: 0; }
-      .footer-work-nav .carousel-controls { justify-self: unset; flex: 0 0 auto; }
     }
 
     ::selection { background: var(--accent); color: var(--bg); }
@@ -1369,16 +1178,6 @@
   </div>
 </section>
 
-<section id="work" aria-label="Work">
-  <div class="wrap">
-    <div class="carousel live-app-carousel" id="live-app-carousel" aria-roledescription="carousel" aria-label="Live apps">
-      <div class="carousel-viewport">
-        <div class="carousel-track" id="live-apps-track"></div>
-      </div>
-    </div>
-  </div>
-</section>
-
 <section id="activity">
   <div class="wrap">
     <h2>Activity <span class="count">live · github.com/asuramaya</span></h2>
@@ -1408,10 +1207,27 @@
   </div>
 </section>
 
+<!-- Work: moved out of the inline scroll entirely (operator call,
+     2026-07-23) — a live iframe fighting the page's own scroll was the
+     whole problem. One button at the very bottom instead; it (or a
+     Skills-rail #work=<key> link) opens live-app-modal below, fullscreen,
+     with its own prev/next between apps. See initLiveApps(). -->
+<section id="work" aria-label="Work">
+  <div class="wrap">
+    <button type="button" class="work-launch" id="work-launch-btn">
+      <span class="work-launch-row">
+        <span class="work-launch-label">Live apps</span>
+        <svg class="work-launch-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H5a2 2 0 0 0-2 2v4M15 3h4a2 2 0 0 1 2 2v4M21 15v4a2 2 0 0 1-2 2h-4M3 15v4a2 2 0 0 0 2 2h4"/></svg>
+      </span>
+      <span class="work-launch-sub">hector-vector, handlingtheloop, monsterhouse — real, running software, full screen</span>
+    </button>
+  </div>
+</section>
+
 </main>
 
 <footer id="site-footer">
-  <div class="wrap" id="footer-default">
+  <div class="wrap">
     <div class="row">
       <div>
         <strong style="color: var(--fg);">Hector Chavez</strong>
@@ -1419,20 +1235,17 @@
       <a class="footer-resume-link" href="resume.html">Resume &rarr;</a>
     </div>
   </div>
-  <div class="footer-work-nav" id="footer-work-nav">
-    <a class="footer-work-link" id="footer-work-link" href="#" target="_blank" rel="noopener"></a>
-    <div class="carousel-controls">
-      <button type="button" class="carousel-arrow" id="live-apps-prev" aria-label="Previous app">&larr;</button>
-      <div class="carousel-dots" id="live-apps-dots" role="tablist" aria-label="App slides"></div>
-      <span class="carousel-counter" id="live-apps-counter" aria-hidden="true"><span class="cur">1</span> / <span class="tot">1</span></span>
-      <button type="button" class="carousel-arrow" id="live-apps-next" aria-label="Next app">&rarr;</button>
-    </div>
-  </div>
 </footer>
 
 <div class="live-app-modal" id="live-app-modal" hidden>
   <div class="live-app-modal-backdrop" id="live-app-modal-backdrop"></div>
   <div class="live-app-modal-frame">
+    <div class="live-app-modal-nav">
+      <button type="button" class="live-app-modal-btn" id="live-app-modal-prev" aria-label="Previous app">&larr;</button>
+      <a class="live-app-modal-label" id="live-app-modal-label" href="#" target="_blank" rel="noopener"></a>
+      <span class="live-app-modal-counter" id="live-app-modal-counter"><span class="cur">1</span> / <span class="tot">1</span></span>
+      <button type="button" class="live-app-modal-btn" id="live-app-modal-next" aria-label="Next app">&rarr;</button>
+    </div>
     <div class="live-app-modal-controls">
       <button type="button" class="live-app-modal-btn" id="live-app-modal-fullscreen" aria-label="Fullscreen" title="Fullscreen">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m11-5v3a2 2 0 0 1-2 2h-3"/></svg>
@@ -1812,7 +1625,8 @@
     });
   }
 
-  // ---------- Work carousel ----------
+  // ---------- Activity's project carousel (id="work-carousel", a naming
+  // leftover from before Work's own live-app section existed) ----------
 
   function initCarousel() {
     var track    = document.getElementById('work-track');
@@ -1855,8 +1669,9 @@
     var autoTimer = null;
     var AUTO_MS = 7000;
 
-    // Same bug Work's own carousel already found and fixed (see its
-    // stepWidth() comment): translateX(N%) resolves against the TRACK's
+    // Same bug the Work carousel had already found and fixed, back when it
+    // was still a carousel (Work is a fullscreen modal now, see
+    // initLiveApps()): translateX(N%) resolves against the TRACK's
     // own used width, which .carousel-viewport's padding:10px/margin:-10px
     // breathing-room trick makes NOT equal to a card's actual rendered
     // width — go()'s percentage math and the drag handler's pixel math
@@ -1978,8 +1793,10 @@
     // touch listener here fired ALONGSIDE the pointer-based drag on the
     // same swipe, so one gesture called nextSlide()/prevSlide() twice
     // (once from endDrag()'s pointerup, once from touchend) — the actual
-    // cause of "swipe skips a card." Work's carousel (initLiveApps) never
-    // had this second listener and never showed the bug; same shape here.
+    // cause of "swipe skips a card." The Work carousel's own drag handler
+    // never had this second listener and never showed the bug (Work is a
+    // fullscreen modal now, see initLiveApps(), but the comparison held
+    // when it was still a carousel) — same shape here.
 
     // Keep the viewport height in sync as layout settles (fonts, images, rotate).
     var rT = null;
@@ -2400,23 +2217,30 @@
 
   // ---------- Work: embedded live apps ----------
 
-  // Rendered as a horizontal scroll-snap carousel, one card per entry — each
-  // card's own iframe uses native loading="lazy", so scrolling near it is
-  // what loads it, no JS-driven fetching. Add an app here (its own live,
-  // publicly-deployed build — not a localhost-only desktop/companion app)
-  // and a card appears in the carousel automatically.
+  // No longer an inline carousel — Work is a single "Live apps" launch
+  // button at the very bottom of the page (#work). Clicking it (or a
+  // Skills-rail #work=<key> link, see renderProjRail's workKey) opens
+  // live-app-modal fullscreen, one app's iframe at a time, with its own
+  // prev/next between them (see initLiveApps() below). Add an app here
+  // (its own live, publicly-deployed build — not a localhost-only
+  // desktop/companion app) and it's reachable automatically.
   var LIVE_APPS = [
-    // maxAspect removed 2026-07-23 (operator call): hector-vector and
-    // handlingtheloop are still fixed-layout apps, not reflowing pages,
-    // but capping their window to a smaller rectangle read as
-    // inconsistent next to the uncapped apps — "let them take the whole
-    // screen." Every app now just fills whatever syncCardHeight() gives
-    // it, fully adaptive, no exceptions.
-    { key: 'hector-vector', label: 'hector-vector', url: 'https://hector-vector.com' },
-    // mobileZoom stays: separate from window sizing — a real content-level
-    // zoom-out (see syncZoom()) for handlingtheloop's deck/EQ/pad layout
-    // rendering too large/chunky on an actual phone screen, mobile only.
-    { key: 'handlingtheloop', label: 'handlingtheloop', url: 'https://handlingtheloop.com', mobileZoom: 0.7 },
+    // fixedLayout: a canvas/workbench UI with no native page-level scroll
+    // of its own (unlike a reflowing page) — skips the scrollbar-overscan
+    // trick in renderApp() below, which exists to hide a REAL page
+    // scrollbar and actively crops one of these instead (confirmed on
+    // real device screenshots). Used to be driven by `maxAspect` (removed
+    // 2026-07-23, operator call — capping their window read as
+    // inconsistent next to uncapped apps) but that was a WINDOW-SIZING
+    // concern, not a scrollbar one; conflating the two would've silently
+    // regressed the crop fix the moment maxAspect went away. Split apart:
+    // hector-vector and handlingtheloop are fixed-layout apps regardless
+    // of whether anything caps their window.
+    { key: 'hector-vector', label: 'hector-vector', url: 'https://hector-vector.com', fixedLayout: true },
+    // mobileZoom: a real content-level zoom-out (see syncZoom() below) for
+    // handlingtheloop's deck/EQ/pad layout rendering too large/chunky on
+    // an actual phone screen, mobile only.
+    { key: 'handlingtheloop', label: 'handlingtheloop', url: 'https://handlingtheloop.com', mobileZoom: 0.7, fixedLayout: true },
     // heinrich, decepticons, and chronohorn pulled from the showcase
     // 2026-07-23 (operator call — heinrich "for now", the other two
     // standing) — still real, ongoing projects, just not embedded live
@@ -2439,537 +2263,80 @@
   ];
 
   function initLiveApps() {
-    var carousel = document.getElementById('live-app-carousel');
-    var track    = document.getElementById('live-apps-track');
-    var viewport = track && track.parentNode;
-    var prev     = document.getElementById('live-apps-prev');
-    var next     = document.getElementById('live-apps-next');
-    var dotsBox  = document.getElementById('live-apps-dots');
-    var counter  = document.getElementById('live-apps-counter');
-    var section  = document.getElementById('work');
-    if (!track || !prev || !next || !dotsBox) return;
+    var launchBtn        = document.getElementById('work-launch-btn');
+    var modal             = document.getElementById('live-app-modal');
+    var modalBody          = document.getElementById('live-app-modal-body');
+    var modalBackdrop      = document.getElementById('live-app-modal-backdrop');
+    var modalClose         = document.getElementById('live-app-modal-close');
+    var modalFullscreen    = document.getElementById('live-app-modal-fullscreen');
+    var modalPrev          = document.getElementById('live-app-modal-prev');
+    var modalNext          = document.getElementById('live-app-modal-next');
+    var modalLabel         = document.getElementById('live-app-modal-label');
+    var modalCounter       = document.getElementById('live-app-modal-counter');
+    if (!launchBtn || !modal || !modalBody || !LIVE_APPS.length) return;
 
-    // The real bug behind "clipped on load, right edge cropped": overflow:hidden
-    // clips PAINTING, it does not disable SCROLLING — a viewport can still be
-    // scrolled programmatically, and browsers auto-scroll a scrollable ancestor
-    // to reveal a descendant that just received focus. A cross-origin embed
-    // grabbing focus on load (many apps do, for keyboard shortcuts) triggers
-    // exactly that, and the focus-scroll heuristic works off LAYOUT position —
-    // it doesn't know the active card is already correctly placed by `transform`
-    // — so it nudges viewport.scrollLeft to "fix" something that wasn't broken,
-    // shifting the visible window and cropping the active card's right edge by
-    // however far it scrolled. Confirmed by hand: viewport.scrollLeft drifted to
-    // a nonzero value with the transform untouched, and zeroing it snapped the
-    // active card back to a perfect edge-to-edge fit. This carousel is 100%
-    // transform-driven and never wants native scroll, so any drift is always
-    // wrong — stamp it back to 0 the instant it happens.
-    if (viewport) {
-      viewport.addEventListener('scroll', function() {
-        if (viewport.scrollLeft || viewport.scrollTop) {
-          viewport.scrollLeft = 0;
-          viewport.scrollTop = 0;
-        }
-      });
+    if (modalCounter) {
+      var totEl = modalCounter.querySelector('.tot');
+      if (totEl) totEl.textContent = LIVE_APPS.length;
     }
 
-    // One card per app, from the same LIVE_APPS array the old tabs read from
-    // — add an app here and a card appears automatically. The card is JUST
-    // the window now: no label, no "open directly" line eating vertical
-    // space — that content lives in the header (mobile) / footer (desktop)
-    // instead, see wireUpWorkChrome() below, so the app gets the room. Each
-    // card gets its own iframe with native loading="lazy": scrolling near it
-    // is what loads it, nothing preloads its neighbors — a room-based embed
-    // (handlingtheloop) would otherwise risk showing two simultaneous "peers"
-    // of itself if a neighbor warmed up in the background.
-    track.innerHTML = LIVE_APPS.map(function(app) {
-      return '<article class="live-app-card" data-key="' + escape(app.key) + '"' +
-          (app.maxAspect ? ' data-fixed-layout="1"' : '') + '>' +
-          '<div class="live-app-frame-wrap">' +
-            '<div class="live-app-iframe-scaler">' +
-              '<iframe class="live-app-iframe" title="' + escape(app.label) + ' — live" loading="lazy" allowfullscreen src="' + app.url + '"></iframe>' +
-            '</div>' +
-            '<button type="button" class="live-app-expand" aria-label="Expand" title="Expand">' +
-              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H5a2 2 0 0 0-2 2v4M15 3h4a2 2 0 0 1 2 2v4M21 15v4a2 2 0 0 1-2 2h-4M3 15v4a2 2 0 0 0 2 2h4"/></svg>' +
-            '</button>' +
-          '</div>' +
-        '</article>';
-    }).join('');
-
-    var cards = track.children;
-    var total = cards.length;
-    if (!total) return;
-
-    // Belt-and-suspenders on frame-wrap's own overflow:clip (see its CSS
-    // comment) — same focus-scroll-drift mechanism, one level deeper than
-    // the carousel viewport, for browsers that don't yet honor clip.
-    //
-    // embedTouchActive freezes checkMagnetized() and the resize-triggered
-    // resync below for as long as a touch is live on an embed (plus a
-    // cooldown tail). overscroll-behavior:contain and the hysteresis band
-    // (see checkMagnetized itself) were the first attempt at this and are
-    // real, kept improvements, but the operator confirmed on a real device
-    // they weren't enough — scroll chaining off the end of an embed's own
-    // content, and the resize an accidental double-tap-zoom fires, both
-    // still landed mid-gesture and re-triggered the magnetize/resize
-    // machinery, which WAS the jiggle. This doesn't try to stop the OS
-    // gesture (that fight is what overscroll-behavior already is); it just
-    // stops OUR code from reacting to whatever side effect it causes until
-    // the interaction has actually settled.
-    var embedTouchActive = false, embedTouchCooldown = null;
-    function markEmbedTouchActive() {
-      embedTouchActive = true;
-      if (embedTouchCooldown) clearTimeout(embedTouchCooldown);
-    }
-    function releaseEmbedTouchSoon() {
-      if (embedTouchCooldown) clearTimeout(embedTouchCooldown);
-      // Tail outlives the pointerup itself — momentum scroll and a
-      // trailing double-tap-zoom's own resize event both land after the
-      // finger actually lifts, not on it.
-      embedTouchCooldown = setTimeout(function() {
-        embedTouchActive = false;
-        if (checkMagnetized) checkMagnetized();
-        go(idx);
-      }, 500);
-    }
-    for (var fw = 0; fw < cards.length; fw++) {
-      (function(wrap) {
-        if (!wrap) return;
-        wrap.addEventListener('scroll', function() {
-          if (wrap.scrollLeft || wrap.scrollTop) { wrap.scrollLeft = 0; wrap.scrollTop = 0; }
-        });
-        wrap.addEventListener('pointerdown', markEmbedTouchActive, { passive: true });
-        wrap.addEventListener('pointerup', releaseEmbedTouchSoon, { passive: true });
-        wrap.addEventListener('pointercancel', releaseEmbedTouchSoon, { passive: true });
-      })(cards[fw].querySelector('.live-app-frame-wrap'));
-    }
-
-    // Reveal-on-scroll: the WHOLE carousel fades + rises once, the moment it
-    // enters view — think apple.com product pages, not everything sitting
-    // static on load. Scoped to the carousel as a unit (not per-card) so
-    // switching slides later never re-triggers it mid-browse.
-    if ('IntersectionObserver' in window && carousel) {
-      var reveal = new IntersectionObserver(function(entries) {
-        entries.forEach(function(entry) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
-            reveal.unobserve(entry.target);
-          }
-        });
-      }, { threshold: 0.2 });
-      reveal.observe(carousel);
-    } else if (carousel) {
-      carousel.classList.add('is-visible');
-    }
-
-    // The fixed footer chin doubles as the carousel's showcase chrome, but
-    // only while Work is MAGNETIZED — actually snapped to its scroll-snap
-    // resting position (#work's scroll-snap-align/scroll-margin-top), not
-    // just "partially visible." The old IntersectionObserver(threshold:0.25)
-    // swapped chrome across a much wider window than that, and real device
-    // screenshots caught the result: the app name showing while the bio
-    // above or Experience below was what actually dominated the screen, a
-    // confusing half state neither "in Work" nor "not in Work." Tying the
-    // swap to the exact geometry the browser itself uses to decide "this is
-    // magnetized" removes the ambiguity outright — checked on a debounced
-    // scroll rather than IntersectionObserver, since what matters here is
-    // the precise settled position, not a visibility ratio.
-    var footerDefault = document.getElementById('footer-default');
-    var footerWorkNav = document.getElementById('footer-work-nav');
-    var footerWorkLink = document.getElementById('footer-work-link');
-    var headerEl = document.getElementById('site-header');
-    var magnetized = false;
-    function applyMagnetized(on) {
-      if (on === magnetized) return;
-      magnetized = on;
-      if (footerDefault) footerDefault.classList.toggle('is-away', magnetized);
-      if (footerWorkNav) footerWorkNav.classList.toggle('is-shown', magnetized);
-      // Mobile only (gated in CSS): the header doesn't swap content anymore,
-      // it collapses away entirely — the footer link above is now the one
-      // place the app name lives, on every width.
-      if (headerEl) headerEl.classList.toggle('work-magnetized', magnetized);
-      // The default vs. work-nav chrome (and the header's own collapse) can
-      // differ in height — re-measure so the window keeps fitting exactly
-      // what's actually reserved for it. The header's collapse is a 0.3s
-      // CSS transition, so the height just measured is mid-animation, not
-      // settled — catch the real end state once it's actually landed too.
-      syncCardHeight();
-      setTimeout(syncCardHeight, 320);
-    }
-    if (section) {
-      var snapT = null;
-      var checkMagnetized = function() {
-        if (embedTouchActive) return; // frozen — releaseEmbedTouchSoon() re-checks once it lifts
-        var margin = parseFloat(getComputedStyle(section).scrollMarginTop) || 0;
-        var dist = Math.abs(section.getBoundingClientRect().top - margin);
-        // Hysteresis, not one line: a chained scroll from an embed (see
-        // overscroll-behavior above — belt-and-suspenders, iOS chaining
-        // isn't reliably stoppable from the parent alone) or ordinary
-        // scroll noise can nudge dist by a few px without real intent to
-        // leave the magnetized rest position. One 10px threshold flips
-        // state on that noise every ~80ms tick — that flip (footer swap,
-        // header collapse, card resync) WAS the reported "jiggle."
-        // Entering and leaving now need different distances so jitter near
-        // the boundary can't oscillate it.
-        applyMagnetized(magnetized ? dist < 32 : dist < 10);
-      };
-      window.addEventListener('scroll', function() {
-        if (snapT) clearTimeout(snapT);
-        snapT = setTimeout(checkMagnetized, 80);
-      }, { passive: true });
-      checkMagnetized();
-    }
-
-    if (counter) {
-      var totEl = counter.querySelector('.tot');
-      if (totEl) totEl.textContent = total;
-    }
-
-    var dotsHtml = '';
-    for (var i = 0; i < total; i++) {
-      dotsHtml += '<button type="button" role="tab" aria-label="Go to ' + escape(LIVE_APPS[i].label) + '" data-i="' + i + '"></button>';
-    }
-    dotsBox.innerHTML = dotsHtml;
-    var dots = dotsBox.children;
-
-    var idx = 0;
-
-    // The viewport hugs the ACTIVE card's real height (label + frame + foot —
-    // the foot line varies, e.g. monsterhouse's extra "open the app" link can
-    // wrap to a second line where others don't). Without this the viewport
-    // sizes to the TALLEST card in the row regardless of which is active,
-    // showing as an inconsistent void/crop depending on viewport width and
-    // which card happens to be active — the "cut off unevenly" symptom.
-    function fitHeight() {
-      if (!viewport || !cards[idx]) return;
-      var cs = window.getComputedStyle(viewport);
-      var pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-      viewport.style.height = (cards[idx].offsetHeight + pad) + 'px';
-    }
-
-    // No auto-advance: these are live, interactive embeds (one may have audio
-    // or a live session), not passive repo cards — yanking the slide away
-    // from someone mid-interaction would be exactly the wrong move.
-    //
-    // PIXEL, not percentage, offsets: translateX(N%) resolves against the
-    // TRANSFORMED element's own used width, which with the breakout padding
-    // on .live-app-carousel (an ancestor a few levels up) landed on a value
-    // that didn't match each card's actual rendered width — cards ended up
-    // packed closer than their own 1800px, so the viewport straddled two
-    // cards at once instead of showing one cleanly ("half state"). Measuring
-    // the real viewport width and offsetting in px, matching what the drag
-    // handler below already does correctly, removes the ambiguity entirely.
-    //
-    // CARD width, not viewport.clientWidth: the viewport's own clientWidth
-    // INCLUDES its horizontal padding (.carousel-viewport has 10px each
-    // side), but each card's actual rendered width — what flex:0 0 100%
-    // resolves to — does NOT include that padding. Using clientWidth as the
-    // per-step distance overshot by exactly that padding, compounding with
-    // index — the residual cause of the same "half state" misalignment even
-    // after switching off percentages. The card's own measured width is the
-    // one number that's guaranteed to match the actual tiling pitch.
-    function stepWidth() {
-      return (cards[0] && cards[0].getBoundingClientRect().width) || viewport.clientWidth || track.clientWidth || 1;
-    }
-
-    // .live-app-carousel's 100vw breakout and its calc(50% - 50vw) margins
-    // both depend on `vw`. They're internally consistent (same vw value
-    // feeds both), so in THEORY they can't mismatch — but that's exactly the
-    // reasoning that missed the last two bugs in this chain. Deriving the
-    // same breakout from two directly measured rects
-    // (document.documentElement.clientWidth for true viewport width, a
-    // same-page .wrap's real getBoundingClientRect() for where the column
-    // would sit unbroken) removes vw from the computation entirely, so it
-    // can't be the mismatch even in principle.
-    function syncBreakout() {
-      var wrapEl = carousel && carousel.closest('.wrap');
-      if (!wrapEl || !window.matchMedia('(max-width: 700px)').matches) {
-        if (carousel) { carousel.style.width = ''; carousel.style.marginLeft = ''; carousel.style.marginRight = ''; }
-        return;
-      }
-      var vw = document.documentElement.clientWidth;
-      var wrapRect = wrapEl.getBoundingClientRect();
-      var wrapCS = window.getComputedStyle(wrapEl);
-      // The carousel's natural (no-breakout) left/right edges sit INSIDE
-      // .wrap's own padding, not at .wrap's border-box edge — missing this
-      // the first time round made syncBreakout compute a margin that was
-      // wrong by exactly .wrap's padding (24px each side), the same
-      // off-by-the-ancestor's-own-padding shape as the clientWidth bug
-      // stepWidth() already had to fix once.
-      var naturalLeft = wrapRect.left + (parseFloat(wrapCS.paddingLeft) || 0);
-      var naturalRight = wrapRect.right - (parseFloat(wrapCS.paddingRight) || 0);
-      carousel.style.width = vw + 'px';
-      carousel.style.marginLeft = (-naturalLeft) + 'px';
-      carousel.style.marginRight = (-(vw - naturalRight)) + 'px';
-    }
-
-    // A flat vh guess doesn't know where the header/footer chrome actually
-    // sit (footer disconnected from the window it controls on plenty of
-    // real viewports) — fixed by measuring them and filling exactly the gap
-    // between. But filling that WHOLE gap is still one number for every
-    // card: on a 4K monitor the gap is enormous, and filling it completely
-    // turns a widescreen mixer UI into a tall column its own responsive
-    // breakpoints were never tuned for — "the embedded pages already handle
-    // this, painfully tuned," but tuned for real device shapes, not
-    // whatever arbitrary rectangle our chrome happens to leave over. Each
-    // card now gets the SMALLER of two continuous constraints: never taller
-    // than the real header/footer gap (keeps the footer fix), and never
-    // taller than its own maxAspect x its current width (keeps it looking
-    // like a device/monitor shape it was actually designed for). Both a
-    // phone and a 4K screen land somewhere sensible because both
-    // constraints scale smoothly with the real viewport instead of jumping
-    // at a breakpoint. No upper clamp on `avail` itself — a hardcoded "tall
-    // enough" cap reintroduces the footer gap on a big enough screen
-    // (caught at 900px on a 2186px-tall viewport: 1100px of dead space).
-    var DEFAULT_MAX_ASPECT = 1.15; // height <= 1.15x width unless an app overrides it
-    function syncCardHeight() {
-      if (!carousel || !cards.length) return;
-      var headerEl = document.getElementById('site-header');
-      var footerEl = document.getElementById('site-footer');
-      var headerH = headerEl ? headerEl.getBoundingClientRect().height : 0;
-      var footerH = footerEl ? footerEl.getBoundingClientRect().height : 0;
-      // The carousel's OWN getBoundingClientRect().top is viewport-relative,
-      // so it's only right if the page happens to be scrolled exactly to
-      // Work at this instant — false on the very first call (page loads at
-      // scroll 0) and false again on any later resize while scrolled
-      // elsewhere. Caught this by testing unscrolled: it silently computed
-      // an avail hundreds of px smaller than the real one. A DIFFERENCE of
-      // two same-page rects cancels the scroll offset out though (both
-      // shift by the same amount), so measure the section's internal
-      // padding that way — a real constant, not a scroll-dependent reading
-      // — and combine it with the header/footer chrome heights instead.
-      var sectionGap = section ? (carousel.getBoundingClientRect().top - section.getBoundingClientRect().top) : 0;
-      var avail = Math.max(360, window.innerHeight - headerH - footerH - sectionGap - 16);
-      var cardWidth = stepWidth();
-      // maxAspect multiplies by the CARD's width — fine on desktop where
-      // that's 1400-1800px, but on a phone it's ~350-430px, so even the
-      // generous 1.15 default folds down to a few hundred px and every
-      // capped app (0.65-0.72) folds down further still. Centered in the
-      // full-height slot, that's a wall of blank space above AND below the
-      // window — confirmed on a real iPhone screenshot (hector-vector).
-      // The "don't look like a skyscraper" problem maxAspect solves is a
-      // WIDE-viewport problem; a phone is already narrow/portrait, nothing
-      // to guard against, so skip the cap below the existing mobile
-      // breakpoint and just fill the available height like every app does
-      // by default.
-      var narrow = window.matchMedia('(max-width: 700px)').matches;
-      for (var i = 0; i < cards.length; i++) {
-        var app = LIVE_APPS[i];
-        var maxAspect = (app && app.maxAspect) || DEFAULT_MAX_ASPECT;
-        var h = narrow ? avail : Math.max(320, Math.min(avail, cardWidth * maxAspect));
-        var wrap = cards[i].querySelector('.live-app-frame-wrap');
-        if (wrap) wrap.style.height = h + 'px';
-        // The CARD used to be pinned to the full, constant `avail` regardless
-        // of the wrap's own aspect cap — deliberately, so the footer never
-        // shifted as you swapped between apps. On a tall desktop viewport
-        // that meant a big real gap between `avail` and a 0.65-0.72-aspect
-        // wrap, and align-content:center turned that gap into equal dead
-        // black bands above and below the window — confirmed on a real
-        // desktop screenshot (hector-vector). The footer moving a little
-        // between apps of different aspect is the smaller cost; matching
-        // the card to the wrap's actual height (fitHeight() below re-measures
-        // off THIS, so the viewport shrinks to hug it too, already animated
-        // via .carousel-viewport's own height transition) is worth it.
-        cards[i].style.height = h + 'px';
-      }
-    }
+    var idx = 0, scaler = null, iframe = null, lastFocus = null;
 
     // Content-level zoom-out, mobile only, opt-in per app (mobileZoom in
-    // LIVE_APPS). maxAspect above solves ROOM — this solves SCALE: a
-    // fixed-layout app can have plenty of window and still render its own
-    // UI at a large, chunky size that eats the room in scrolling instead of
-    // showing more at once. Scaling the iframe down and inverse-sizing its
-    // box (so it lands flush after the transform) gives the embedded
-    // document more effective CSS pixels — literally the same trick a
-    // phone's pinch-zoom or a desktop browser's page-zoom uses.
+    // LIVE_APPS): scales the iframe down and inverse-sizes its box (so it
+    // lands flush after the transform) to give the embedded document more
+    // effective CSS pixels to lay out into — the same trick a phone's
+    // pinch-zoom or a desktop browser's page-zoom uses.
     function syncZoom() {
+      if (!scaler) return;
+      var app = LIVE_APPS[idx];
       var narrow = window.matchMedia('(max-width: 700px)').matches;
-      for (var i = 0; i < cards.length; i++) {
-        var app = LIVE_APPS[i];
-        var scaler = cards[i].querySelector('.live-app-iframe-scaler');
-        if (!scaler) continue;
-        var z = (narrow && app && app.mobileZoom > 0 && app.mobileZoom < 1) ? app.mobileZoom : 1;
-        if (z === 1) {
-          scaler.style.transform = '';
-          scaler.style.width = '';
-          scaler.style.height = '';
-        } else {
-          scaler.style.transform = 'scale(' + z + ')';
-          scaler.style.transformOrigin = '0 0';
-          scaler.style.width = (100 / z).toFixed(3) + '%';
-          scaler.style.height = (100 / z).toFixed(3) + '%';
-        }
+      var z = (narrow && app && app.mobileZoom > 0 && app.mobileZoom < 1) ? app.mobileZoom : 1;
+      if (z === 1) {
+        scaler.style.transform = ''; scaler.style.width = ''; scaler.style.height = '';
+      } else {
+        scaler.style.transform = 'scale(' + z + ')';
+        scaler.style.transformOrigin = '0 0';
+        scaler.style.width = (100 / z).toFixed(3) + '%';
+        scaler.style.height = (100 / z).toFixed(3) + '%';
       }
+    }
+
+    // Rebuilds the iframe fresh for whichever app is now active — one live
+    // embed at a time, not N preloaded side by side (a room-based embed
+    // like handlingtheloop would otherwise risk showing two simultaneous
+    // "peers" of itself). Reparenting/reloading on every switch is an
+    // acceptable cost for a show-off embed.
+    function renderApp() {
+      var app = LIVE_APPS[idx];
+      if (!app) return;
+      modalBody.innerHTML = '';
+      scaler = document.createElement('div');
+      scaler.className = 'live-app-iframe-scaler';
+      iframe = document.createElement('iframe');
+      iframe.className = 'live-app-iframe';
+      if (app.fixedLayout) iframe.style.width = '100%'; // no native scrollbar to hide, see LIVE_APPS comment
+      iframe.title = app.label + ' — live';
+      iframe.loading = 'lazy';
+      iframe.allowFullscreen = true;
+      iframe.src = app.url;
+      scaler.appendChild(iframe);
+      modalBody.appendChild(scaler);
+      syncZoom();
+      if (modalLabel) { modalLabel.href = app.appUrl || app.url; modalLabel.textContent = app.label; }
+      if (modalCounter) { var curEl = modalCounter.querySelector('.cur'); if (curEl) curEl.textContent = idx + 1; }
     }
 
     function go(i) {
-      idx = ((i % total) + total) % total;
-      syncBreakout();
-      syncCardHeight();
-      syncZoom();
-      track.style.transform = 'translateX(-' + (idx * stepWidth()) + 'px)';
-      fitHeight();
-      for (var k = 0; k < dots.length; k++) {
-        if (k === idx) dots[k].setAttribute('aria-current', 'true');
-        else dots[k].removeAttribute('aria-current');
-      }
-      if (counter) {
-        var curEl = counter.querySelector('.cur');
-        if (curEl) curEl.textContent = idx + 1;
-      }
-      // Snap the footer showcase chrome to the new active app in the same
-      // tick as the slide change — no separate transition to lag behind,
-      // it just reflects whatever's now in the window.
-      var app = LIVE_APPS[idx];
-      if (app && footerWorkLink) { footerWorkLink.href = app.url; footerWorkLink.textContent = app.label; }
+      idx = ((i % LIVE_APPS.length) + LIVE_APPS.length) % LIVE_APPS.length;
+      renderApp();
     }
-    function nextSlide() { go(idx + 1); }
-    function prevSlide() { go(idx - 1); }
+    function nextApp() { go(idx + 1); }
+    function prevApp() { go(idx - 1); }
 
-    next.addEventListener('click', nextSlide);
-    prev.addEventListener('click', prevSlide);
-    dotsBox.addEventListener('click', function(e) {
-      var t = e.target;
-      if (t && t.tagName === 'BUTTON' && t.dataset.i) go(parseInt(t.dataset.i, 10));
-    });
-
-    // Drag/swipe: same Pointer Events approach as Activity. Only reliable
-    // when the gesture starts outside the iframe area (a cross-origin iframe
-    // captures its own pointer events, so a drag beginning ON the embedded
-    // app won't reach this listener) — arrows and dots are the guaranteed
-    // path, this is a bonus when it starts on the label/margin/foot text.
-    var dragging = false, dragStartX = 0, dragDeltaX = 0, dragMoved = false, viewportWidth = 0;
-
-    function onPointerDown(e) {
-      if (e.button !== undefined && e.button !== 0) return;
-      // Cross-origin iframes are NOT isolated from the parent for this —
-      // the <iframe> element itself is a normal, hit-testable node in THIS
-      // document, so a touch starting on an embed fires pointerdown here
-      // same as anything else (the earlier assumption that it wouldn't was
-      // wrong). setPointerCapture below then hijacks the ENTIRE gesture to
-      // the track, so a swipe meant to scroll the app instead drags the
-      // carousel — confirmed as the actual cause of two separate reports:
-      // "swiping leaks to the page and it jiggles/shakes" (the track
-      // rubber-banding back after a capture it was never supposed to get)
-      // and the recurring stuck-mid-slide visual corruption (the same
-      // capture ending ambiguously). Touch already only worked reliably via
-      // the arrows/dots per the comment above, so restricting the drag
-      // gesture to mouse/pen loses nothing and removes the hijack outright.
-      if (e.pointerType === 'touch') return;
-      dragging = true; dragMoved = false; dragDeltaX = 0;
-      dragStartX = e.clientX;
-      viewportWidth = stepWidth(); // same measurement go() uses — see its comment above
-      track.style.transition = 'none';
-      try { track.setPointerCapture(e.pointerId); } catch (err) {}
-    }
-    function onPointerMove(e) {
-      if (!dragging) return;
-      dragDeltaX = e.clientX - dragStartX;
-      if (Math.abs(dragDeltaX) > 4) dragMoved = true;
-      track.style.transform = 'translateX(' + (-idx * viewportWidth + dragDeltaX) + 'px)';
-    }
-    function endDrag() {
-      if (!dragging) return;
-      dragging = false;
-      track.style.transition = '';
-      var threshold = Math.max(40, viewportWidth * 0.18);
-      if (dragDeltaX > threshold) prevSlide();
-      else if (dragDeltaX < -threshold) nextSlide();
-      else go(idx);
-      dragDeltaX = 0;
-    }
-    track.addEventListener('pointerdown', onPointerDown);
-    track.addEventListener('pointermove', onPointerMove);
-    track.addEventListener('pointerup', endDrag);
-    track.addEventListener('pointercancel', endDrag);
-    attachWheelAdvance(viewport, nextSlide, prevSlide);
-
-    document.addEventListener('keydown', function(e) {
-      if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
-      var rect = track.getBoundingClientRect();
-      var inView = rect.bottom > 80 && rect.top < (window.innerHeight - 80);
-      if (!inView) return;
-      if (e.key === 'ArrowRight') { e.preventDefault(); nextSlide(); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
-    });
-
-    // Keep both height AND horizontal position in sync as layout settles
-    // (fonts, breakpoint changes, rotate) — go(idx) re-measures the viewport
-    // width fresh and re-snaps the pixel offset, not just the height, since
-    // a width change alone would otherwise leave the old, now-stale offset
-    // in place (the same class of bug fixed above, triggered by resize
-    // instead of load).
-    var rT = null;
-    window.addEventListener('resize', function() {
-      if (embedTouchActive) return; // a live embed touch drives this via releaseEmbedTouchSoon() instead
-      if (rT) clearTimeout(rT);
-      rT = setTimeout(function() { go(idx); if (checkMagnetized) checkMagnetized(); }, 120);
-    });
-    window.addEventListener('load', function() { go(idx); if (checkMagnetized) checkMagnetized(); });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function() { go(idx); });
-    // Neither of those catches every way the carousel's real top can move —
-    // #hero-stat starts empty and fills in later from its own independent
-    // fetch (load() elsewhere in this file), landing well after both 'load'
-    // and fonts.ready and shifting the hero's height, which shifts every
-    // card's syncCardHeight() measurement out from under it. Caught this
-    // live: the initial deep-link go() baked in a height measured before
-    // that shift, and nothing after it ever re-measured, leaving Work
-    // visibly short of the footer until something else (any resize) forced
-    // a recompute. A ResizeObserver on .hero — not body — re-syncs on ANY
-    // future cause too, and watching .hero specifically (never touched by
-    // go() itself) means this can't ever feed back into its own trigger.
-    var heroEl = document.querySelector('.hero');
-    if ('ResizeObserver' in window && heroEl) {
-      new ResizeObserver(function() { go(idx); }).observe(heroEl);
-    }
-    // Belt-and-suspenders on top of the observer above: couldn't get a
-    // trustworthy read on whether ResizeObserver fires reliably for this
-    // specific late shift in every real browser/tab state, so don't
-    // depend on it alone — a couple of flat timed re-syncs after the
-    // #hero-stat fetch has had time to land cost nothing (go() is cheap
-    // and idempotent) and don't care whether any observer API fired.
-    setTimeout(function() { go(idx); }, 1200);
-    setTimeout(function() { go(idx); }, 3000);
-
-    go(0);
-
-    // Deep link: asuramaya.com/#work=heinrich scrolls the page to Work and
-    // selects that card in the carousel. A named function + hashchange
-    // listener (not just read-once at load) because the project rail's
-    // peak-card links use this same #work=<key> href at runtime — a plain
-    // anchor to a hash with no matching element id normally does nothing
-    // (no id="work=heinrich" exists), so without the listener those links
-    // would just edit the URL and sit there inert.
-    function applyWorkDeepLink() {
-      var m = /^#work=([\w-]+)$/.exec(location.hash);
-      if (!m) return;
-      var wantIdx = LIVE_APPS.map(function(a) { return a.key; }).indexOf(m[1]);
-      if (wantIdx !== -1) {
-        go(wantIdx);
-        if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }
-    applyWorkDeepLink();
-    window.addEventListener('hashchange', applyWorkDeepLink);
-
-    // Immersive expand: whichever card's button you click, its OWN iframe grows
-    // into a large centered modal (scale+fade, not a hard-cut lightbox) — the
-    // SAME iframe reparents in, not a second copy running alongside the small
-    // one, for the same room-based-embed reason as the lazy-loading note above.
-    // Reparenting does reload the embed once each way; acceptable for a
-    // show-off embed, not worth the complexity of avoiding it.
-    var modal = document.getElementById('live-app-modal');
-    var modalBody = document.getElementById('live-app-modal-body');
-    var modalBackdrop = document.getElementById('live-app-modal-backdrop');
-    var modalClose = document.getElementById('live-app-modal-close');
-    var modalFullscreen = document.getElementById('live-app-modal-fullscreen');
-    var activeFrame = null, activeWrap = null, lastFocus = null;
-
-    function openImmersive(frame) {
-      if (!modal || !modalBody || !frame) return;
-      activeFrame = frame;
-      activeWrap = frame.parentElement;
+    function openModal(i) {
+      go(i != null ? i : idx);
       lastFocus = document.activeElement;
-      modalBody.appendChild(frame);
       modal.hidden = false;
       document.body.style.overflow = 'hidden';
       // Next frame: let the browser paint the pre-transition state (scale 0.94,
@@ -2978,46 +2345,61 @@
       requestAnimationFrame(function() { modal.classList.add('is-open'); });
       if (modalClose) modalClose.focus();
     }
-
-    function closeImmersive() {
-      if (!modal || !modal.classList.contains('is-open')) return;
+    function closeModal() {
+      if (!modal.classList.contains('is-open')) return;
       if (document.fullscreenElement) return; // let Esc exit fullscreen first; a second Esc closes the modal
       modal.classList.remove('is-open');
       document.body.style.overflow = '';
-      var frame = activeFrame, wrap = activeWrap;
       var done = false;
       function finish() {
         if (done) return;
         done = true;
         modal.hidden = true;
-        if (wrap && frame) wrap.appendChild(frame);
-        activeFrame = null; activeWrap = null;
+        modalBody.innerHTML = '';
+        scaler = null; iframe = null;
         if (lastFocus && lastFocus.focus) lastFocus.focus();
       }
       if (modalBackdrop) modalBackdrop.addEventListener('transitionend', finish, { once: true });
       setTimeout(finish, 500); // fallback if prefers-reduced-motion skipped the transition
     }
 
-    track.addEventListener('click', function(e) {
-      if (dragMoved) { e.preventDefault(); e.stopPropagation(); dragMoved = false; return; }
-      var btn = e.target.closest('.live-app-expand');
-      if (!btn) return;
-      var card = btn.closest('.live-app-card');
-      var frame = card && card.querySelector('.live-app-iframe');
-      if (frame) openImmersive(frame);
-    });
-    if (modalClose) modalClose.addEventListener('click', closeImmersive);
-    if (modalBackdrop) modalBackdrop.addEventListener('click', closeImmersive);
+    launchBtn.addEventListener('click', function() { openModal(0); });
+    if (modalPrev) modalPrev.addEventListener('click', prevApp);
+    if (modalNext) modalNext.addEventListener('click', nextApp);
+    if (modalClose) modalClose.addEventListener('click', closeModal);
+    if (modalBackdrop) modalBackdrop.addEventListener('click', closeModal);
     if (modalFullscreen) {
       modalFullscreen.addEventListener('click', function() {
-        if (!activeFrame) return;
-        if (activeFrame.requestFullscreen) activeFrame.requestFullscreen();
-        else if (activeFrame.webkitRequestFullscreen) activeFrame.webkitRequestFullscreen();
+        if (!iframe) return;
+        if (iframe.requestFullscreen) iframe.requestFullscreen();
+        else if (iframe.webkitRequestFullscreen) iframe.webkitRequestFullscreen();
       });
     }
     document.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape') closeImmersive();
+      if (!modal.classList.contains('is-open')) return;
+      if (e.key === 'Escape') { closeModal(); return; }
+      if (LIVE_APPS.length < 2) return;
+      if (e.key === 'ArrowRight') nextApp();
+      else if (e.key === 'ArrowLeft') prevApp();
     });
+    // Re-run the mobile zoom trick on an orientation change / breakpoint
+    // cross while the modal happens to be open.
+    window.addEventListener('resize', function() {
+      if (modal.classList.contains('is-open')) syncZoom();
+    });
+
+    // Deep link: asuramaya.com/#work=hector-vector opens the modal
+    // straight to that app. A named function + hashchange listener (not
+    // just read-once at load) because the Skills rail's peak-card links
+    // use this same #work=<key> href at runtime.
+    function applyWorkDeepLink() {
+      var m = /^#work=([\w-]+)$/.exec(location.hash);
+      if (!m) return;
+      var wantIdx = LIVE_APPS.map(function(a) { return a.key; }).indexOf(m[1]);
+      if (wantIdx !== -1) openModal(wantIdx);
+    }
+    applyWorkDeepLink();
+    window.addEventListener('hashchange', applyWorkDeepLink);
   }
 
   // The Mayasabha's trick run on the page itself: click the wordmark's dot
@@ -3080,8 +2462,8 @@
   // recreated by renderProjRail() — a direct listener would go stale the
   // instant it re-renders. Safe here specifically because these are
   // plain card rows with nothing interactive underneath to fight a drag
-  // gesture (unlike Work's carousel, whose own comment explains why IT
-  // still has no custom drag/touch handling: real iframes live inside it).
+  // gesture — unlike a live app's iframe (see initLiveApps()), which is
+  // exactly why that one has no drag/touch handling of its own.
   (function() {
     var active = null, startX = 0, startScroll = 0, dragged = false;
     document.addEventListener('mousedown', function(e) {
@@ -3121,8 +2503,8 @@
     initSkillsTicker(); initSkillPopup(); initLiveApps(); initMayasabhaEgg();
     // Wheel-scroll parity for the two finite free-scroll rails — the
     // ticker (infinite, no real boundary) wires its own inside
-    // initSkillsTicker(); Work/Activity's discrete carousels wire
-    // attachWheelAdvance() themselves, inside initLiveApps()/initCarousel().
+    // initSkillsTicker(); Activity's discrete carousel wires
+    // attachWheelAdvance() itself, inside initCarousel().
     attachWheelScroll(document.getElementById('xp-list'));
     attachWheelScroll(document.querySelector('.proj-rail-scroll'));
   }
