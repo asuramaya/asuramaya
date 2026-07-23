@@ -468,6 +468,14 @@
        to). */
     @media (min-width: 720px) {
       #work-carousel .carousel-viewport { max-width: 860px; justify-self: center; }
+      /* .activity-shell (the commit feed below the carousel) has no width
+         rule of its own, so it was still filling the full 1032px column —
+         once the carousel above it got capped to 860px and centered, the
+         two boxes stopped sharing a left/right edge, reading as broken
+         alignment between the top and bottom halves of the same section.
+         Matching the cap here instead of reverting it keeps the dead-space
+         fix above and fixes the new inconsistency it introduced. */
+      .activity-shell { max-width: 860px; margin-left: auto; margin-right: auto; }
     }
 
     /* Work moved OUT of the inline scroll (operator call, 2026-07-23): a
@@ -1798,14 +1806,23 @@
     // fullscreen modal now, see initLiveApps(), but the comparison held
     // when it was still a carousel) — same shape here.
 
-    // Keep the viewport height in sync as layout settles (fonts, images, rotate).
+    // Keep both height AND horizontal position in sync as layout settles
+    // (fonts, images, rotate, a scrollbar appearing/disappearing) — go(idx)
+    // re-measures stepWidth() fresh and re-snaps the transform, not just
+    // the height. fitHeight() alone (the previous version of this) left
+    // the OLD, now-stale transform in place after any of these, so the
+    // active card drifted out of sync with the clip boundary and a sliver
+    // of its neighbor showed at the edge — worse on mobile, where the
+    // address bar showing/hiding and orientation changes fire resize far
+    // more often than on desktop. Same fix Work's own carousel already
+    // needed for the identical reason, back when it was still a carousel.
     var rT = null;
     window.addEventListener('resize', function() {
       if (rT) clearTimeout(rT);
-      rT = setTimeout(fitHeight, 120);
+      rT = setTimeout(function() { go(idx); }, 120);
     });
-    window.addEventListener('load', fitHeight);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitHeight);
+    window.addEventListener('load', function() { go(idx); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function() { go(idx); });
 
     go(0, { silent: true });
     fitHeight();
