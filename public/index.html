@@ -38,7 +38,14 @@
       --sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
+    /* overflow-x:hidden on BOTH html and body, not body alone: some mobile
+       browsers (iOS Safari in particular) treat <html> as the actual
+       scrolling box and don't reliably honor overflow-x:hidden set only on
+       <body> — anything that overflows horizontally can still show through
+       or nudge the page sideways on exactly those devices even though
+       desktop testing looks clean. Belt-and-suspenders against any stray
+       horizontal overflow, from the 100vw breakouts below or elsewhere. */
+    html { scroll-behavior: smooth; overflow-x: hidden; }
     body {
       background: var(--bg); color: var(--fg);
       font-family: var(--sans); font-size: 16px; line-height: 1.65;
@@ -188,6 +195,17 @@
          screen — it wraps and orphans a dot onto its own line. The counter
          + arrows already fully cover navigation, so just hide the dots. */
       .carousel-dots { display: none; }
+    }
+    /* The base rule's padding:10px/margin:-10px is a net-zero "bleed" for
+       shadow/glow breathing room — the desktop 860px cap below (see its own
+       comment) needs it, since it's what keeps the clip boundary sized to
+       exactly the card's own box. Below 720px there's no cap to protect;
+       zeroing the bleed here instead removes that whole negative-margin
+       calculation from the entire mobile range outright, rather than only
+       below 600px and leaving a 600–719px gap where it still applied for
+       no reason — one less place for a cross-browser rounding/interaction
+       quirk in that math to produce a stray sliver at the card's edge. */
+    @media (max-width: 719px) {
       .carousel-viewport { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
     }
 
@@ -760,6 +778,12 @@
         wants this blending into the page, not reading as a distinct box. */
       cursor: grab;
     }
+    /* That 26px gap exists for the ticker's NORMAL next sibling (ordinary
+       page content) — when the popup is what's actually next, the gap
+       just reads as a stray blank strip between two bordered bars, since
+       the popup already carries its own border/background. Zero it only
+       in that one case; the default gap stays untouched otherwise. */
+    .all-skills-ticker:has(+ .skill-popup:not([hidden])) { margin-bottom: 0; }
     .all-skills-ticker::-webkit-scrollbar { display: none; }
     .all-skills-ticker.is-dragging { cursor: grabbing; user-select: none; }
     .skills-tags-track { display: flex; flex-wrap: nowrap; white-space: nowrap; gap: 8px; width: max-content; }
@@ -791,9 +815,11 @@
       border-bottom: 1px solid var(--line);
       display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px;
     }
+    /* The name IS the link now (was a separate "Visit official site →" a
+       few px away) — same href, one fewer thing to click. */
     .skill-popup-name { font-family: var(--mono); font-weight: 700; color: var(--fg); font-size: 0.88rem; }
+    .skill-popup-name:hover { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
     .skill-popup-blurb { color: var(--fg-dim); font-size: 0.86rem; flex: 1 1 320px; }
-    .skill-popup-link { font-family: var(--mono); font-size: 0.8rem; color: var(--accent); white-space: nowrap; }
     .skill-popup-close {
       margin-left: auto; flex: 0 0 auto;
       background: none; border: none; cursor: pointer;
@@ -1931,9 +1957,8 @@
 
     function close() { popup.hidden = true; }
     function open(name, href) {
-      popup.innerHTML = '<span class="skill-popup-name">' + escape(name) + '</span>'
+      popup.innerHTML = '<a class="skill-popup-name" href="' + escape(href) + '" target="_blank" rel="noopener">' + escape(name) + '</a>'
         + '<span class="skill-popup-blurb">' + escape(SKILL_BLURBS[name] || '') + '</span>'
-        + '<a class="skill-popup-link" href="' + escape(href) + '" target="_blank" rel="noopener">Visit official site →</a>'
         + '<button type="button" class="skill-popup-close" aria-label="Close">✕</button>';
       popup.hidden = false;
       popup.querySelector('.skill-popup-close').addEventListener('click', close);
