@@ -76,17 +76,19 @@
 
     /* Topbar */
     .topbar { position: sticky; top: 0; z-index: 10; background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); transition: max-height 0.3s ease, border-color 0.3s ease; max-height: 200px; }
-    /* Mobile only, while magnetized on an app (see checkMagnetized() in
-       initLiveApps()): the header doesn't swap to show the app name
-       anymore, it just goes away — the name now lives in the footer
-       alongside the arrows (see .footer-work-link below), so nothing is
-       lost, and the whole header row goes back to the embed. max-height
-       collapse (not display:none) so it's an animated retreat, not a
-       snap, and overflow:hidden clips its still-full-size .wrap so
-       nothing inside needs its own separate hiding. */
-    @media (max-width: 700px) {
-      .topbar.work-magnetized { max-height: 0; overflow: hidden; border-color: transparent; }
-    }
+    /* While magnetized on an app (see checkMagnetized() in initLiveApps()):
+       the header doesn't swap to show the app name anymore, it just goes
+       away — the name lives in the footer alongside the arrows (see
+       .footer-work-link below), so nothing is lost, and the whole header
+       row goes back to the embed. Was mobile-only; now every width, so a
+       magnetized embed reads as truly full-screen on desktop too, not
+       just "the tall part of the window" — "let them take the whole
+       screen and the magnet can anchor them so it feels congruent"
+       (operator, 2026-07-23). max-height collapse (not display:none) so
+       it's an animated retreat, not a snap, and overflow:hidden clips its
+       still-full-size .wrap so nothing inside needs its own separate
+       hiding. */
+    .topbar.work-magnetized { max-height: 0; overflow: hidden; border-color: transparent; }
     .topbar .wrap { display: flex; align-items: center; justify-content: space-between; padding-top: 14px; padding-bottom: 14px; }
     .brand-group { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
     .brand { font-family: var(--mono); font-size: 1rem; font-weight: 700; color: var(--fg); letter-spacing: 0.02em; }
@@ -139,7 +141,13 @@
     /* Cards (carousel: one-at-a-time hero) */
     .carousel { display: grid; gap: 28px; }
     .carousel-viewport {
-      overflow: hidden;
+      /* clip, not hidden: same fix as .live-app-carousel .carousel-viewport
+         (which overrides this to clip already, for Work specifically) —
+         overflow:hidden still leaves a real scroll container behind that
+         a focused link (every Activity card is an <a>) can drag sideways
+         via the browser's own focus-scroll-into-view. clip removes the
+         scroll container outright. */
+      overflow: clip;
       border-radius: 16px;
       padding: 8px 10px 24px;
       margin: -8px -10px -24px;
@@ -827,21 +835,33 @@
        transparent (display:contents) group; .tags-set-dup is the second
        copy that makes the loop seamless. */
     .all-skills-ticker {
-      overflow: hidden;
+      /* overflow-x:auto (not hidden + a transform animation): makes this a
+         REAL native scroll container, so touch swipe just works — the
+         browser owns it, nothing to build. initSkillsTicker() drives
+         scrollLeft directly for the auto-scroll/drag/wheel cases instead
+         of animating a transform; see its own comment for why. Scrollbar
+         hidden — this scrolls itself, a visible thumb would be noise. */
+      overflow-x: auto;
+      scrollbar-width: none;
       width: 100vw;
       margin-left: calc(50% - 50vw);
       margin-right: calc(50% - 50vw);
+      margin-top: -24px; /* #experience's own padding-top (24px) reserved
+        room above this as if it were normal content — pull it back flush
+        against the section's top border instead (operator flagged the gap). */
       margin-bottom: 26px; /* was flush against .wrap below it — nothing
         but a 1px border between the ticker and "Stewart Holdings Group",
         on both mobile and desktop (operator flagged both). */
       padding: 14px max(24px, calc((100vw - 1800px) / 2));
       box-sizing: border-box;
       border-bottom: 1px solid var(--line);
-      background: var(--bg-2);
+      background: var(--bg); /* was --bg-2 (the card-well shade) — operator
+        wants this blending into the page, not reading as a distinct box. */
       cursor: grab;
     }
+    .all-skills-ticker::-webkit-scrollbar { display: none; }
     .all-skills-ticker.is-dragging { cursor: grabbing; user-select: none; }
-    .skills-tags-track { display: flex; flex-wrap: nowrap; white-space: nowrap; gap: 8px; width: max-content; will-change: transform; }
+    .skills-tags-track { display: flex; flex-wrap: nowrap; white-space: nowrap; gap: 8px; width: max-content; }
     .tags-set { display: contents; }
     .all-skills-ticker a {
       flex: 0 0 auto;
@@ -851,6 +871,34 @@
       text-decoration: none;
     }
     .all-skills-ticker a:hover { color: var(--fg); border-color: var(--accent); }
+
+    /* Two-layer click target for a ticker tag — see initSkillPopup(). Same
+       full-bleed shape as the ticker itself so it reads as part of the
+       same banner, not a separate floating element. display:flex is
+       scoped to :not([hidden]) deliberately — an unscoped author rule of
+       equal specificity to the browser's own [hidden]{display:none}
+       always wins over it (author styles beat UA defaults regardless of
+       specificity), which would make popup.hidden=true a no-op. */
+    .skill-popup:not([hidden]) {
+      width: 100vw;
+      margin-left: calc(50% - 50vw);
+      margin-right: calc(50% - 50vw);
+      margin-bottom: 26px;
+      padding: 12px max(24px, calc((100vw - 1800px) / 2));
+      box-sizing: border-box;
+      background: var(--bg-2);
+      border-bottom: 1px solid var(--line);
+      display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 14px;
+    }
+    .skill-popup-name { font-family: var(--mono); font-weight: 700; color: var(--fg); font-size: 0.88rem; }
+    .skill-popup-blurb { color: var(--fg-dim); font-size: 0.86rem; flex: 1 1 320px; }
+    .skill-popup-link { font-family: var(--mono); font-size: 0.8rem; color: var(--accent); white-space: nowrap; }
+    .skill-popup-close {
+      margin-left: auto; flex: 0 0 auto;
+      background: none; border: none; cursor: pointer;
+      color: var(--fg-mute); font-size: 0.9rem; line-height: 1; padding: 4px;
+    }
+    .skill-popup-close:hover { color: var(--fg); }
 
     /* Independent Engineering: a timeline rail instead of a flat tag cloud —
        each project keeps proximity + a shared domain color to the era it
@@ -1235,6 +1283,10 @@
       <span class="tags-set tags-set-dup" aria-hidden="true"><a href="https://www.microsoft.com/en-us/security/business/identity-access/microsoft-entra-id" target="_blank" rel="noopener" tabindex="-1">Microsoft Entra ID</a><a href="https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/virtual-dc/active-directory-domain-services-overview" target="_blank" rel="noopener" tabindex="-1">Active Directory</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-intune" target="_blank" rel="noopener" tabindex="-1">Intune (MDM)</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-purview" target="_blank" rel="noopener" tabindex="-1">Microsoft Purview</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-defender" target="_blank" rel="noopener" tabindex="-1">Microsoft Defender</a><a href="https://duo.com" target="_blank" rel="noopener" tabindex="-1">Cisco DUO</a><a href="https://abnormalsecurity.com" target="_blank" rel="noopener" tabindex="-1">Abnormal Security</a><a href="https://www.netskope.com" target="_blank" rel="noopener" tabindex="-1">Netskope SD-WAN</a><a href="https://www.microsoft.com/windows" target="_blank" rel="noopener" tabindex="-1">Windows</a><a href="https://www.apple.com/macos/" target="_blank" rel="noopener" tabindex="-1">macOS</a><a href="https://en.wikipedia.org/wiki/Linux" target="_blank" rel="noopener" tabindex="-1">Linux</a><a href="https://www.microsoft.com/microsoft-365" target="_blank" rel="noopener" tabindex="-1">Microsoft 365</a><a href="https://meraki.cisco.com" target="_blank" rel="noopener" tabindex="-1">Cisco Meraki</a><a href="https://www.veeam.com" target="_blank" rel="noopener" tabindex="-1">Veeam</a><a href="https://www.citrix.com" target="_blank" rel="noopener" tabindex="-1">Citrix</a><a href="https://www.parallels.com" target="_blank" rel="noopener" tabindex="-1">Parallels</a><a href="https://learn.microsoft.com/powershell/" target="_blank" rel="noopener" tabindex="-1">PowerShell</a><a href="https://www.python.org" target="_blank" rel="noopener" tabindex="-1">Python</a><a href="https://www.gnu.org/software/bash/" target="_blank" rel="noopener" tabindex="-1">Bash</a><a href="https://www.postgresql.org" target="_blank" rel="noopener" tabindex="-1">PostgreSQL</a><a href="https://www.docker.com" target="_blank" rel="noopener" tabindex="-1">Docker</a><a href="https://github.com/features/actions" target="_blank" rel="noopener" tabindex="-1">GitHub Actions (CI/CD)</a><a href="https://www.mitel.com" target="_blank" rel="noopener" tabindex="-1">Mitel</a><a href="https://www.ringcentral.com" target="_blank" rel="noopener" tabindex="-1">RingCentral</a><a href="https://www.zendesk.com" target="_blank" rel="noopener" tabindex="-1">Zendesk</a></span>
     </div>
   </div>
+  <!-- Two-layer click target (initSkillPopup()): a tag click opens this
+       with a one-sentence blurb + the real outbound link, rather than
+       navigating immediately. Empty/hidden until a tag is clicked. -->
+  <div id="skill-popup" class="skill-popup" hidden></div>
   <div class="wrap">
     <div class="bg-grid">
       <div>
@@ -1406,6 +1458,30 @@
 
   function shortSha(sha) {
     return sha ? String(sha).slice(0, 7) : '';
+  }
+
+  // Shared by both discrete-index carousels (Activity's #work-track, Work's
+  // #live-apps-track): a mouse wheel or trackpad has no built-in way to
+  // "advance one slide" the way a swipe does — this reads either axis
+  // (whichever delta is larger; a plain vertical wheel counts, not just
+  // shift-scroll) and advances exactly one step per gesture. A single
+  // physical wheel notch or trackpad scroll can fire many `wheel` events in
+  // one continuous burst, so a short cooldown after the FIRST qualifying
+  // event swallows the rest of that burst instead of racing through
+  // several slides from one gesture. preventDefault (needs {passive:false})
+  // so the intent — navigate the carousel — doesn't also scroll the page.
+  function attachWheelAdvance(el, nextFn, prevFn) {
+    if (!el) return;
+    var cooling = false;
+    el.addEventListener('wheel', function(e) {
+      var delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (Math.abs(delta) < 8) return;
+      e.preventDefault();
+      if (cooling) return;
+      cooling = true;
+      if (delta > 0) nextFn(); else prevFn();
+      setTimeout(function() { cooling = false; }, 500);
+    }, { passive: false });
   }
 
   // ---------- Activity feed ----------
@@ -1757,9 +1833,23 @@
     var autoTimer = null;
     var AUTO_MS = 7000;
 
+    // Same bug Work's own carousel already found and fixed (see its
+    // stepWidth() comment): translateX(N%) resolves against the TRACK's
+    // own used width, which .carousel-viewport's padding:10px/margin:-10px
+    // breathing-room trick makes NOT equal to a card's actual rendered
+    // width — go()'s percentage math and the drag handler's pixel math
+    // were measuring two different things, so the resting position never
+    // quite lined up card-edge-to-viewport-edge (neighbors bleeding in),
+    // and a new drag starting from that slightly-off resting position
+    // jumped before the finger even moved (felt like a swipe skipping a
+    // card / advancing twice). One real measurement, used everywhere.
+    function stepWidth() {
+      return (cards[0] && cards[0].getBoundingClientRect().width) || viewport.clientWidth || track.clientWidth || 1;
+    }
+
     function go(i, opts) {
       idx = ((i % total) + total) % total;
-      track.style.transform = 'translateX(-' + (idx * 100) + '%)';
+      track.style.transform = 'translateX(' + (-idx * stepWidth()) + 'px)';
       fitHeight();
       for (var k = 0; k < dots.length; k++) {
         if (k === idx) dots[k].setAttribute('aria-current', 'true');
@@ -1800,13 +1890,13 @@
     // already laid out in the flex row, just off-screen behind
     // overflow:hidden, so following the pointer with a plain pixel offset
     // makes them slide into view for free.
-    var dragging = false, dragStartX = 0, dragDeltaX = 0, dragMoved = false, viewportWidth = 0;
+    var dragging = false, dragStartX = 0, dragDeltaX = 0, dragMoved = false, dragStepWidth = 0;
 
     function onPointerDown(e) {
       if (e.button !== undefined && e.button !== 0) return;   // primary button/touch only
       dragging = true; dragMoved = false; dragDeltaX = 0;
       dragStartX = e.clientX;
-      viewportWidth = viewport.clientWidth || track.clientWidth || 1;
+      dragStepWidth = stepWidth();
       track.style.transition = 'none';
       stopAuto();
       try { track.setPointerCapture(e.pointerId); } catch (err) {}
@@ -1815,13 +1905,13 @@
       if (!dragging) return;
       dragDeltaX = e.clientX - dragStartX;
       if (Math.abs(dragDeltaX) > 4) dragMoved = true;
-      track.style.transform = 'translateX(' + (-idx * viewportWidth + dragDeltaX) + 'px)';
+      track.style.transform = 'translateX(' + (-idx * dragStepWidth + dragDeltaX) + 'px)';
     }
     function endDrag() {
       if (!dragging) return;
       dragging = false;
       track.style.transition = '';
-      var threshold = Math.max(40, viewportWidth * 0.18);
+      var threshold = Math.max(40, dragStepWidth * 0.18);
       if (dragDeltaX > threshold) prevSlide();
       else if (dragDeltaX < -threshold) nextSlide();
       else go(idx);   // snap back to where it started
@@ -1837,6 +1927,7 @@
     track.addEventListener('click', function(e) {
       if (dragMoved) { e.preventDefault(); e.stopPropagation(); dragMoved = false; }
     }, true);
+    attachWheelAdvance(viewport, nextSlide, prevSlide);
 
     // Keyboard navigation when carousel is in view
     document.addEventListener('keydown', function(e) {
@@ -1945,6 +2036,70 @@
     return SKILL_LINKS[name] || ('https://en.wikipedia.org/wiki/Special:Search?search=' + encodeURIComponent(name));
   }
 
+  // One-sentence blurbs for the click-through popup (see initSkillPopup()):
+  // a tag click opens this first, the popup itself carries the real
+  // outbound link — "two layers," not an immediate navigation.
+  var SKILL_BLURBS = {
+    'Microsoft Entra ID': 'Microsoft’s cloud identity platform (formerly Azure AD): single sign-on, conditional access, directory sync.',
+    'Active Directory': 'Microsoft’s on-premises directory service for authenticating users, computers, and group policy across a Windows network.',
+    'Intune (MDM)': 'Microsoft’s cloud mobile device management platform for enrolling, configuring, and securing endpoints.',
+    'Microsoft Purview': 'Microsoft’s data governance and compliance suite: classification, DLP, and information protection across Microsoft 365.',
+    'Microsoft Defender': 'Microsoft’s endpoint and email security platform: antivirus, threat detection, and response.',
+    'Cisco DUO': 'Two-factor authentication and access security, verifying user and device trust before granting access.',
+    'Abnormal Security': 'AI-based email security that detects business email compromise and phishing behavioral anomalies.',
+    'Netskope SD-WAN': 'Cloud-delivered secure networking, routing branch traffic through Netskope’s security stack instead of a traditional WAN.',
+    'Windows': 'Microsoft’s desktop and server operating system.',
+    'macOS': 'Apple’s desktop operating system for Mac computers.',
+    'Linux': 'A free, open-source Unix-like kernel underlying countless server, embedded, and desktop distributions.',
+    'Microsoft 365': 'Microsoft’s subscription suite: Office apps, Exchange email, Teams, and SharePoint, bundled with Entra ID.',
+    'Cisco Meraki': 'Cloud-managed networking hardware: switches, wireless access points, and security appliances, configured from one dashboard.',
+    'Veeam': 'Backup and disaster recovery software for virtual machines, servers, and cloud workloads.',
+    'Citrix': 'Virtual desktop and application delivery software for remote/hybrid access to corporate systems.',
+    'Parallels': 'Virtualization software that runs Windows (and other OSes) inside macOS.',
+    'PowerShell': 'Microsoft’s cross-platform scripting language and shell, built for automating Windows and cloud administration.',
+    'Python': 'A general-purpose programming language widely used for scripting, automation, and data work.',
+    'Bash': 'The default Unix/Linux command-line shell and scripting language.',
+    'PostgreSQL': 'A free, open-source relational database known for standards compliance and extensibility.',
+    'Docker': 'Packages an application and its dependencies into a portable, isolated container.',
+    'GitHub Actions (CI/CD)': 'GitHub’s built-in automation platform for building, testing, and deploying code on every push.',
+    'Mitel': 'Business phone systems and unified communications hardware and software.',
+    'RingCentral': 'Cloud-based business phone, video, and messaging platform.',
+    'Zendesk': 'Customer support ticketing and help-desk software.'
+  };
+
+  // Two-layer click: a tag never navigates directly — it opens this popup
+  // (name + blurb + the real outbound link) instead, and only the link
+  // inside it actually leaves the page. Attached once; content swaps in
+  // place on every tag click rather than rebuilding the element.
+  function initSkillPopup() {
+    var popup = document.getElementById('skill-popup');
+    var ticker = document.getElementById('all-skills-ticker');
+    var track = ticker && ticker.querySelector('.skills-tags-track');
+    if (!popup || !track) return;
+
+    function close() { popup.hidden = true; }
+    function open(name, href) {
+      popup.innerHTML = '<span class="skill-popup-name">' + escape(name) + '</span>'
+        + '<span class="skill-popup-blurb">' + escape(SKILL_BLURBS[name] || '') + '</span>'
+        + '<a class="skill-popup-link" href="' + escape(href) + '" target="_blank" rel="noopener">Visit official site →</a>'
+        + '<button type="button" class="skill-popup-close" aria-label="Close">✕</button>';
+      popup.hidden = false;
+      popup.querySelector('.skill-popup-close').addEventListener('click', close);
+    }
+
+    track.addEventListener('click', function(e) {
+      if (e.defaultPrevented) return;   // a real drag already suppressed this (capture-phase listener runs first)
+      var a = e.target.closest('a');
+      if (!a) return;
+      e.preventDefault();
+      open(a.textContent, a.getAttribute('href'));
+    });
+    document.addEventListener('keydown', function(e) { if (e.key === 'Escape') close(); });
+    document.addEventListener('click', function(e) {
+      if (!popup.hidden && !popup.contains(e.target) && !ticker.contains(e.target)) close();
+    });
+  }
+
   // A seamlessly-looping marquee for #all-skills-ticker: two tried-and-
   // rejected per-job approaches (a wrap-to-many-rows fold, then an
   // in-card ticker — both flagged by the operator, 2026-07-23) collapsed
@@ -1982,24 +2137,47 @@
     if (all.length) host.innerHTML = tagsTrackHtml(all);
   }
 
-  // Drives the ticker's motion directly (rAF position, not a CSS
-  // @keyframes animation) specifically because a CSS animation has no
-  // clean way to hand control to a manual drag and back — pausing it mid-
-  // cycle and resuming later snaps to wherever the animation's OWN clock
-  // says it should be, not wherever the drag left it. A plain tracked
-  // number sidesteps that: auto-scroll decrements it every frame, a drag
-  // sets it directly, and stopping either one just stops touching it.
-  // pos lives in (-half, 0] — half is one copy's pixel width (post-dedup,
-  // post-render, so it's measured, not guessed) — and normalize() wraps it
-  // back into range every frame, which is what makes the loop seamless.
+  // Wheel → horizontal scroll for finite free-scroll rails (#xp-list,
+  // .proj-rail-scroll): a mouse wheel has no built-in way to pan a
+  // horizontal container the way a trackpad/touch swipe does. Hands the
+  // gesture back to the page once already at either end, instead of
+  // trapping the user unable to scroll past a maxed-out rail — same
+  // "don't fight the OS gesture" principle as overscroll-behavior
+  // elsewhere on this page. The ticker (infinite loop, no real "end") gets
+  // its own always-capture version inside initSkillsTicker() below.
+  function attachWheelScroll(el) {
+    if (!el) return;
+    el.addEventListener('wheel', function(e) {
+      var delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (delta === 0) return;
+      var atStart = el.scrollLeft <= 0;
+      var atEnd = el.scrollLeft >= el.scrollWidth - el.clientWidth - 1;
+      if ((delta < 0 && atStart) || (delta > 0 && atEnd)) return;
+      e.preventDefault();
+      el.scrollLeft += delta;
+    }, { passive: false });
+  }
+
+  // Drives the ticker via scrollLeft on a REAL overflow-x:auto container,
+  // not a transform + CSS @keyframes animation — two reasons: (1) a CSS
+  // animation has no clean way to hand control to a manual drag and back
+  // (pausing it mid-cycle and resuming later snaps to wherever the
+  // animation's OWN clock says it should be, not wherever the drag left
+  // it); (2) a real scroll container gets touch swipe for free, no touch
+  // handling to write at all. Auto-scroll increments scrollLeft every
+  // frame and normalize() wraps it back into [0, half) — half is one
+  // (deduplicated, post-render, so measured not guessed) copy's pixel
+  // width — which is what makes the loop seamless. Mouse-drag is gated to
+  // pointerType==='mouse' so it never double-handles a touch gesture the
+  // browser already owns natively.
   function initSkillsTicker() {
     var wrap = document.getElementById('all-skills-ticker');
     var track = wrap && wrap.querySelector('.skills-tags-track');
-    if (!track) return;
+    if (!wrap || !track) return;
     var SPEED = 40; // px/sec — constant regardless of tag-list length
     var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var pos = 0, half = 1, hovering = false, dragging = false, moved = false;
-    var dragStartX = 0, dragStartPos = 0, lastTs = null;
+    var half = 1, hovering = false, dragging = false, touching = false, moved = false;
+    var dragStartX = 0, dragStartScroll = 0, lastTs = null, pauseUntil = 0;
 
     function measure() { half = (track.scrollWidth / 2) || 1; }
     measure();
@@ -2007,19 +2185,20 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
 
     function normalize() {
-      while (pos <= -half) pos += half;
-      while (pos > 0) pos -= half;
+      while (wrap.scrollLeft >= half) wrap.scrollLeft -= half;
+      while (wrap.scrollLeft < 0) wrap.scrollLeft += half;
     }
-    function paint() { track.style.transform = 'translateX(' + pos.toFixed(2) + 'px)'; }
+    // Brief pause after any manual interaction ends, so auto-scroll doesn't
+    // immediately fight momentum/inertial scroll still settling.
+    function pauseBriefly() { pauseUntil = performance.now() + 900; }
 
     function frame(ts) {
       if (lastTs == null) lastTs = ts;
       var dt = (ts - lastTs) / 1000;
       lastTs = ts;
-      if (!dragging && !hovering && !reduced) {
-        pos -= SPEED * dt;
+      if (!dragging && !hovering && !touching && !reduced && performance.now() > pauseUntil) {
+        wrap.scrollLeft += SPEED * dt;
         normalize();
-        paint();
       }
       requestAnimationFrame(frame);
     }
@@ -2027,29 +2206,45 @@
 
     wrap.addEventListener('mouseenter', function() { hovering = true; });
     wrap.addEventListener('mouseleave', function() { hovering = false; });
+    wrap.addEventListener('touchstart', function() { touching = true; }, { passive: true });
+    wrap.addEventListener('touchend', function() { touching = false; pauseBriefly(); }, { passive: true });
 
-    track.addEventListener('mousedown', function(e) {
+    wrap.addEventListener('pointerdown', function(e) {
+      if (e.pointerType !== 'mouse') return;   // touch already scrolls natively
       dragging = true; moved = false;
-      dragStartX = e.pageX; dragStartPos = pos;
+      dragStartX = e.clientX; dragStartScroll = wrap.scrollLeft;
       wrap.classList.add('is-dragging');
-      e.preventDefault();
     });
-    window.addEventListener('mousemove', function(e) {
+    wrap.addEventListener('pointermove', function(e) {
       if (!dragging) return;
-      var dx = e.pageX - dragStartX;
+      var dx = e.clientX - dragStartX;
       if (Math.abs(dx) > 3) moved = true;
-      pos = dragStartPos + dx;
+      wrap.scrollLeft = dragStartScroll - dx;
       normalize();
-      paint();
     });
     function endDrag() {
       if (!dragging) return;
       dragging = false;
       wrap.classList.remove('is-dragging');
+      pauseBriefly();
     }
-    window.addEventListener('mouseup', endDrag);
-    window.addEventListener('blur', endDrag);
-    // Suppress the click a drag would otherwise leave on a tag's link.
+    wrap.addEventListener('pointerup', endDrag);
+    wrap.addEventListener('pointercancel', endDrag);
+
+    // Always captures (unlike attachWheelScroll's boundary handoff above)
+    // — there's no real "end" to hand back to, the loop just keeps wrapping.
+    wrap.addEventListener('wheel', function(e) {
+      var delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (delta === 0) return;
+      e.preventDefault();
+      wrap.scrollLeft += delta;
+      normalize();
+      pauseBriefly();
+    }, { passive: false });
+
+    // Suppress the click a drag would otherwise leave on a tag's link —
+    // capture phase, so it runs (and can stopPropagation) before
+    // initSkillPopup()'s own bubble-phase click listener on this same track.
     track.addEventListener('click', function(e) {
       if (moved) { e.preventDefault(); e.stopPropagation(); }
       moved = false;
@@ -2194,20 +2389,17 @@
   // publicly-deployed build — not a localhost-only desktop/companion app)
   // and a card appears in the carousel automatically.
   var LIVE_APPS = [
-    // A canvas/toolbar workbench, not a scrolling page — same reasoning as
-    // handlingtheloop's maxAspect below.
-    { key: 'hector-vector', label: 'hector-vector', url: 'https://hector-vector.com', maxAspect: 0.65 },
-    // maxAspect: a fixed deck/EQ/pad layout, not a page that reflows — it
-    // was tuned for real widescreen-ish devices, so the fix isn't to fight
-    // it with a CSS zoom hack, it's to never hand it a window shaped
-    // nothing like what it was tuned for. See syncCardHeight()'s comment.
-    // mobileZoom: the maxAspect fix earlier gave it room, but on a real
-    // phone its deck/EQ/pad layout still renders at a large, chunky scale
-    // (a lot of scrolling to see the whole mixer) — the operator's own
-    // description was literally the browser's own page-zoom/magnifier, so
-    // that's what this is: a real content-level zoom-out (see syncZoom()),
-    // not another aspect trick. 0.7 is a first guess, mobile only.
-    { key: 'handlingtheloop', label: 'handlingtheloop', url: 'https://handlingtheloop.com', maxAspect: 0.65, mobileZoom: 0.7 },
+    // maxAspect removed 2026-07-23 (operator call): hector-vector and
+    // handlingtheloop are still fixed-layout apps, not reflowing pages,
+    // but capping their window to a smaller rectangle read as
+    // inconsistent next to the uncapped apps — "let them take the whole
+    // screen." Every app now just fills whatever syncCardHeight() gives
+    // it, fully adaptive, no exceptions.
+    { key: 'hector-vector', label: 'hector-vector', url: 'https://hector-vector.com' },
+    // mobileZoom stays: separate from window sizing — a real content-level
+    // zoom-out (see syncZoom()) for handlingtheloop's deck/EQ/pad layout
+    // rendering too large/chunky on an actual phone screen, mobile only.
+    { key: 'handlingtheloop', label: 'handlingtheloop', url: 'https://handlingtheloop.com', mobileZoom: 0.7 },
     // heinrich, decepticons, and chronohorn pulled from the showcase
     // 2026-07-23 (operator call — heinrich "for now", the other two
     // standing) — still real, ongoing projects, just not embedded live
@@ -2672,6 +2864,7 @@
     track.addEventListener('pointermove', onPointerMove);
     track.addEventListener('pointerup', endDrag);
     track.addEventListener('pointercancel', endDrag);
+    attachWheelAdvance(viewport, nextSlide, prevSlide);
 
     document.addEventListener('keydown', function(e) {
       if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
@@ -2906,7 +3099,20 @@
     }, true);
   })();
 
-  function start() { load(); syncResume(); renderProjRail(); renderAllSkillsTicker(); initSkillsTicker(); initLiveApps(); initMayasabhaEgg(); }   // load() builds cards; syncResume() fills Experience; renderProjRail() fills the Software & AI timeline; renderAllSkillsTicker() fills the seam banner, initSkillsTicker() drives it
+  function start() {
+    load(); syncResume(); renderProjRail(); renderAllSkillsTicker();
+    initSkillsTicker(); initSkillPopup(); initLiveApps(); initMayasabhaEgg();
+    // Wheel-scroll parity for the two finite free-scroll rails — the
+    // ticker (infinite, no real boundary) wires its own inside
+    // initSkillsTicker(); Work/Activity's discrete carousels wire
+    // attachWheelAdvance() themselves, inside initLiveApps()/initCarousel().
+    attachWheelScroll(document.getElementById('xp-list'));
+    attachWheelScroll(document.querySelector('.proj-rail-scroll'));
+  }
+  // load() builds cards; syncResume() fills Experience; renderProjRail()
+  // fills the Software & AI timeline; renderAllSkillsTicker() fills the
+  // seam banner, initSkillsTicker() drives it, initSkillPopup() wires its
+  // click-through popup.
   if (document.readyState !== 'loading') start();
   else document.addEventListener('DOMContentLoaded', start);
 })();
