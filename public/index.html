@@ -127,7 +127,16 @@
          <a>) can drag sideways via the browser's own
          focus-scroll-into-view. clip removes the scroll container
          outright — same fix used on live-app-modal-body, one level up
-         from an iframe that can grab focus the same way. */
+         from an iframe that can grab focus the same way. hidden is
+         declared FIRST as a graceful-degradation fallback: a browser that
+         doesn't recognize `clip` as a valid overflow value treats that
+         whole declaration as invalid and ignores it, leaving hidden in
+         effect (still visually clips, just re-opens the focus-scroll-drift
+         gap clip exists to close) instead of falling through to the
+         property's initial `visible` — which wouldn't clip AT ALL, and
+         would show the entire rest of the row of cards unclipped to the
+         right, indistinguishable from "the card bleeds infinitely." */
+      overflow: hidden;
       overflow: clip;
       border-radius: 16px;
       padding: 8px 10px 24px;
@@ -196,15 +205,17 @@
          + arrows already fully cover navigation, so just hide the dots. */
       .carousel-dots { display: none; }
     }
-    /* The base rule's padding:10px/margin:-10px is a net-zero "bleed" for
-       shadow/glow breathing room — the desktop 860px cap below (see its own
-       comment) needs it, since it's what keeps the clip boundary sized to
-       exactly the card's own box. Below 720px there's no cap to protect;
-       zeroing the bleed here instead removes that whole negative-margin
-       calculation from the entire mobile range outright, rather than only
-       below 600px and leaving a 600–719px gap where it still applied for
-       no reason — one less place for a cross-browser rounding/interaction
-       quirk in that math to produce a stray sliver at the card's edge. */
+    /* The base rule's padding:10px/margin:-10px is a net-zero "bleed" —
+       breathing room for a card's own shadow/glow against the clip edge,
+       without widening the actual content column (padding and the
+       negative margin cancel out; see .carousel-viewport's own comment).
+       Real, but purely cosmetic below 720px, where there's no glow effect
+       worth the room — zeroing it here removes that whole negative-margin
+       calculation from the entire mobile range outright (one edge case
+       moved to zero, not two: this used to only zero below 600px, leaving
+       a 600–719px gap where the calculation still ran for no benefit —
+       one less place for a cross-browser rounding/interaction quirk in
+       that math to produce a stray sliver at the card's edge). */
     @media (max-width: 719px) {
       .carousel-viewport { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
     }
@@ -441,7 +452,22 @@
     @media (min-width: 720px) {
       .card {
         display: grid;
-        grid-template-columns: 264px minmax(0, 1fr);
+        /* min(1fr, 490px), not a bare 1fr: capping the CARD's own outer
+           box (tried twice — once at 1080px, a no-op since .wrap is
+           already narrower; once at 860px, which worked but then read as
+           narrower than every OTHER section on the page, including
+           .activity-shell sitting right below it and requiring its own
+           matching cap to stay aligned — "the double card stack is too
+           narrow compared to the elements above and below it," operator,
+           2026-07-25) kept moving the inconsistency to a different pair
+           of elements instead of removing it. Capping just the TEXT
+           column instead leaves the outer card — and the viewport, and
+           .activity-shell below it — at the page's normal full width,
+           matching Experience/the footer/everything else; a short or
+           missing description ("No description provided.") now leaves
+           bounded blank space within the card, not the whole card itself
+           reading as too narrow or too empty. */
+        grid-template-columns: 264px minmax(0, min(1fr, 490px));
         grid-template-rows: auto auto 1fr auto;
         grid-template-areas:
           "media head"
@@ -464,36 +490,6 @@
         aspect-ratio: 1 / 1;
         margin: 0;
       }
-    }
-    /* Activity's card is a flex slide (flex:0 0 100% of the carousel
-       viewport, see .carousel-track > .card above), so it fills .wrap's
-       FULL content width — 1032px (--max:1080px minus .wrap's own 24px
-       padding each side, see .wrap above). For a repo with a short or
-       missing description ("No description provided.") that's most of
-       1032px sitting empty next to a couple lines of text, reading as
-       the card bleeding off to the right with nothing in it. (First
-       attempt at this capped the viewport to 1080px — the SAME number as
-       --max — which can never bind since .wrap is already narrower than
-       that; a no-op, hence no visible change.) 860px actually binds:
-       264px media + 34px gap + 72px padding leaves ~490px (~60ch) for
-       text, a reasonable line length instead of the full column.
-       Capping the VIEWPORT (not .card itself) lets the track and card —
-       both sized off their parent, block/flex-basis:100% — inherit the
-       narrower box for free: the clip boundary and the card's edge stay
-       exactly in sync, so no sliver of a neighboring slide can peek in
-       at rest (which capping just .card would risk, since the viewport
-       would then be wider than the card it's supposed to be clipping
-       to). */
-    @media (min-width: 720px) {
-      #work-carousel .carousel-viewport { max-width: 860px; justify-self: center; }
-      /* .activity-shell (the commit feed below the carousel) has no width
-         rule of its own, so it was still filling the full 1032px column —
-         once the carousel above it got capped to 860px and centered, the
-         two boxes stopped sharing a left/right edge, reading as broken
-         alignment between the top and bottom halves of the same section.
-         Matching the cap here instead of reverting it keeps the dead-space
-         fix above and fixes the new inconsistency it introduced. */
-      .activity-shell { max-width: 860px; margin-left: auto; margin-right: auto; }
     }
 
     /* Work moved OUT of the inline scroll (operator call, 2026-07-23): a
@@ -555,8 +551,10 @@
          drag sideways via the browser's own focus-scroll-into-view — the
          same mechanism already root-caused and fixed everywhere else this
          embed's box shows up (.carousel-viewport, the old frame-wrap).
-         clip removes the scroll container outright. */
-      border-radius: 18px; overflow: clip; overscroll-behavior: contain; background: var(--bg-2);
+         clip removes the scroll container outright. hidden declared first
+         as a graceful-degradation fallback — see .carousel-viewport's own
+         comment for why the fallback matters, not just the clip itself. */
+      border-radius: 18px; overflow: hidden; overflow: clip; overscroll-behavior: contain; background: var(--bg-2);
       border: 1px solid var(--line-2); box-shadow: 0 40px 100px rgba(0, 0, 0, 0.55);
     }
     /* One app's iframe lives in the modal body at a time — switching apps
@@ -651,6 +649,19 @@
       list-style: none; display: grid; gap: 0; font-family: var(--mono); font-size: 0.88rem;
       max-height: 620px; overflow-y: auto; overscroll-behavior: contain;
       scrollbar-width: thin; scrollbar-color: var(--line-2) transparent;
+      /* overflow-y:auto alone leaves overflow-x computing to auto too (the
+         spec forces the other axis off 'visible' the instant either one
+         isn't) — an unintended, real horizontal scroll container nobody
+         meant to create. Each row's repo name (.ev-repo) is a genuine
+         focusable <a>; a focus landing on one can trigger the browser's
+         own focus-scroll-into-view and nudge scrollLeft off 0, shifting
+         the whole list sideways — the same focus-scroll-drift mechanism
+         already root-caused on the carousel viewport and the live-app
+         embeds, just never checked here since this box's OWN need for
+         real (vertical) scroll meant overflow:clip — which would kill
+         that too — was never the fix to reach for. Explicit
+         overflow-x:hidden closes the gap without touching overflow-y. */
+      overflow-x: hidden;
     }
     .activity-list::-webkit-scrollbar { width: 6px; }
     .activity-list::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 3px; }
