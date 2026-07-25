@@ -121,6 +121,29 @@
 
     /* Cards (carousel: one-at-a-time hero) */
     .carousel { display: grid; gap: 28px; }
+    /* THE bleed, finally. Both children are grid items in this single auto
+       column, and a grid item's AUTOMATIC MINIMUM SIZE is its content-based
+       min size — the min-content of everything inside it — unless the item
+       "is not a scroll container" fails, i.e. unless it IS one (CSS Grid
+       §6.6). overflow:hidden makes a scroll container. overflow:clip
+       deliberately does NOT: not creating a scroll box is the entire point
+       of clip, and the exact reason .carousel-viewport uses it (see below).
+       So the moment this viewport went hidden -> clip (fc487a3), its
+       automatic minimum size flipped from 0 to the min-content of the whole
+       23-card flex track, and that became this column's BASE size. A track
+       never shrinks below its base, so the column — and with it the
+       controls row, the viewport, and a card at flex-basis:100% of it —
+       blew out to many times .wrap's width, running off the right edge with
+       no end in sight. Every earlier round measured the card against the
+       track and the track against the viewport, all of which agreed with
+       each other, because all three were wrong together.
+
+       An explicit min-width:0 overrides automatic minimum sizing outright,
+       so the column goes back to sizing from the container (1032px) while
+       clip keeps the focus-scroll-into-view drift it was brought in to
+       close. Applied to both items: .carousel-controls has overflow:visible
+       and would take a content-based minimum too. */
+    .carousel > * { min-width: 0; }
     .carousel-viewport {
       /* clip, not hidden: overflow:hidden still leaves a real scroll
          container behind that a focused link (every Activity card is an
@@ -245,6 +268,17 @@
          the padding box already. */
       overflow: hidden;
       overflow: clip;
+      /* .card is itself an <a> (see cardHtml()) inside a hand-rolled
+         pointerdown/pointermove swipe (initCarousel()) — links and images
+         are draggable by default, so a press-and-drag gesture that starts
+         on one races the browser's own native link/image drag (complete
+         with its title+URL ghost preview) against our pointermove handler
+         and usually wins, which is what "drag to scroll is busted" was:
+         the gesture got hijacked mid-swipe. draggable="false" on the <a>
+         (and the README-preview <img> below) is the real fix; this is the
+         CSS-side belt-and-suspenders for any path that sets draggable back
+         to its default. */
+      -webkit-user-drag: none; user-drag: none;
     }
     @media (max-width: 600px) {
       .card { padding: 24px 22px; min-height: 0; }
@@ -342,6 +376,7 @@
       border-radius: 8px;
       filter: saturate(1.02) contrast(1.02) drop-shadow(0 12px 24px rgba(0, 0, 0, 0.28));
       z-index: 2;
+      -webkit-user-drag: none; user-drag: none;
     }
     .card-media-swatch canvas {
       position: absolute;
@@ -701,11 +736,24 @@
     }
     /* Uncapped feed (every public repo's latest commit) was free to grow the
        whole page tall — pin it to about 6 entries and let it scroll inside
-       its own box instead. overscroll-behavior stops a drag that reaches
-       the end of that inner scroll from chaining into the outer page. */
+       its own box instead. Deliberately NOT overscroll-behavior:contain
+       (an earlier pass here had it): contain also blocks the boundary
+       hand-off — once scrolled to the list's own top/bottom, a mouse wheel
+       or trackpad gesture that keeps going should chain into the page
+       scroll like any other nested scroller, not dead-end with the user
+       stuck re-aiming their cursor outside the box. auto (the default) is
+       exactly "capture while there's room left to scroll, release at the
+       edge" — no JS needed either way. */
     .activity-list {
       list-style: none; display: grid; gap: 0; font-family: var(--mono); font-size: 0.88rem;
-      max-height: 620px; overflow-y: auto; overscroll-behavior: contain;
+      max-height: 620px; overflow-y: auto;
+      /* padding-right, not just relying on .activity-shell's own 20px: that
+         padding belongs to the SHELL's box, outside this scroll container,
+         so the native scrollbar thumb still rendered flush against this
+         list's own right edge — directly on top of .ev-time's right-
+         aligned date text. This pulls the content (the whole row grid,
+         .ev-time included) left, off the thumb. */
+      padding-right: 14px;
       scrollbar-width: thin; scrollbar-color: var(--line-2) transparent;
       /* overflow-y:auto alone leaves overflow-x computing to auto too (the
          spec forces the other axis off 'visible' the instant either one
@@ -864,14 +912,25 @@
     .all-skills-ticker.is-dragging { cursor: grabbing; user-select: none; }
     .skills-tags-track { display: flex; flex-wrap: nowrap; white-space: nowrap; gap: 8px; width: max-content; }
     .tags-set { display: contents; }
+    /* Underlined at rest, not just on hover/focus: the chip border alone
+       reads identically to a non-interactive tag (compare .card-tags span,
+       same border/radius treatment, not a link) — nothing distinguished
+       "this text is clickable" until a visitor happened to hover or tab to
+       one and got the browser's own link-preview popover as the first
+       clue. A faint permanent underline is the same signal every other
+       link on this page gives (see .xp-co a, .proj-name a), just also
+       applied here where the pill shape was drowning it out. */
     .all-skills-ticker a {
       flex: 0 0 auto;
       display: inline-block;
       padding: 3px 10px; border: 1px solid var(--line-2); border-radius: 4px;
       font-family: var(--mono); font-size: 0.74rem; color: var(--fg-dim); letter-spacing: 0.02em;
-      text-decoration: none;
+      text-decoration: underline; text-decoration-color: var(--line-2);
+      text-decoration-thickness: 1px; text-underline-offset: 3px;
     }
-    .all-skills-ticker a:hover { color: var(--fg); border-color: var(--accent); }
+    .all-skills-ticker a:hover {
+      color: var(--fg); border-color: var(--accent); text-decoration-color: var(--accent);
+    }
 
     /* Two-layer click target for a ticker tag — see initSkillPopup(). Same
        full-bleed shape as the ticker itself so it reads as part of the
@@ -928,8 +987,12 @@
          scroll again — the exact "drip" complaint this rail was already
          rebuilt once to fix. Desktop's horizontal media query below
          overrides all of this back off, since a horizontal rail doesn't
-         have the runaway-vertical-height problem in the first place. */
-      max-height: 620px; overflow-y: auto; overscroll-behavior: contain;
+         have the runaway-vertical-height problem in the first place.
+         overflow-y:auto, not overscroll-behavior:contain — same reasoning
+         as .activity-list just above: this is inline page content, not a
+         modal, so the page scroll should take over once this rail's own
+         scroll is exhausted rather than trapping the gesture. */
+      max-height: 620px; overflow-y: auto;
       scrollbar-width: thin; scrollbar-color: var(--line-2) transparent;
     }
     .proj-rail::-webkit-scrollbar { width: 6px; }
@@ -1501,7 +1564,7 @@
     if (m.image) {
       return '<div class="card-media">'
         +    '<span class="card-media-swatch" aria-hidden="true"></span>'
-        +    '<img src="' + escape(m.image) + '" alt="' + escape(m.repo) + ' README preview" loading="lazy" data-pixelate="true" />'
+        +    '<img src="' + escape(m.image) + '" alt="' + escape(m.repo) + ' README preview" loading="lazy" data-pixelate="true" draggable="false" />'
         +  '</div>';
     }
     return '<div class="card-media placeholder"><span class="card-media-label">missing image · add one to the README</span></div>';
@@ -1512,7 +1575,7 @@
   function cardHtml(m) {
     var tags = (m.topics || []).map(function(t) { return '<span>' + escape(t) + '</span>'; }).join('');
     return ''
-      + '<a class="card" href="' + escape(m.url) + '" data-repo="' + escape(m.repo) + '">'
+      + '<a class="card" href="' + escape(m.url) + '" data-repo="' + escape(m.repo) + '" draggable="false">'
       +   '<div class="card-head">'
       +     '<span class="card-name">' + escape(m.repo) + '</span>'
       +     '<span class="card-meta"><span class="stat">' + escape(m.language || 'repo') + '</span></span>'
@@ -1535,7 +1598,7 @@
     var track = document.getElementById('work-track');
     if (!track) return;
     track.innerHTML = ''
-      + '<a class="card" href="https://github.com/' + OWNER + '">'
+      + '<a class="card" href="https://github.com/' + OWNER + '" draggable="false">'
       +   '<div class="card-head"><span class="card-name">Projects on GitHub</span></div>'
       +   '<blockquote class="card-readme">The live project list is momentarily unavailable (GitHub API rate limit). Open the GitHub profile for the full, current list.</blockquote>'
       + '</a>';
