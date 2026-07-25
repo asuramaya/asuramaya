@@ -228,6 +228,23 @@
       padding: 32px 36px; color: var(--fg);
       min-height: 280px;
       transition: border-color 0.2s, transform 0.2s, background 0.2s, box-shadow 0.25s;
+      /* Backstop for the whole class of bug .card-head just demonstrated:
+         a card's BOX is always exactly right (flex:0 0 100% of the track),
+         but anything inside it that can't shrink to fit renders straight
+         past the right border and, since the neighbouring cards sit in the
+         same flex row, across the viewport's clip edge into the visible
+         slide. Every known source is fixed at the source below; this makes
+         the failure mode structurally impossible rather than fixed
+         case-by-case, which is what four rounds of this warrant.
+         hidden-then-clip for the usual reason (see .carousel-viewport):
+         `clip` alone silently degrades to `visible` — no clipping at all —
+         on a browser that doesn't know the keyword. Neither clips the
+         card's own hover box-shadow (a shadow isn't clipped by the box
+         casting it), and every decoration inside — .card::before's gradient
+         border at inset:0, .card-readme::before's "repo" chip — sits within
+         the padding box already. */
+      overflow: hidden;
+      overflow: clip;
     }
     @media (max-width: 600px) {
       .card { padding: 24px 22px; min-height: 0; }
@@ -255,10 +272,40 @@
       border-color: transparent;
     }
     .card:hover::before { opacity: 1; }
-    .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
-    .card-name { font-family: var(--mono); font-size: 1.4rem; font-weight: 700; color: var(--fg); letter-spacing: -0.01em; transition: color 0.2s; }
+    /* THE mobile bleed (operator, images 23/24/30/31/32, four rounds of
+       carousel-geometry fixes that never touched it): this row, not the
+       carousel, is what "bleeds infinitely to the right."
+
+       .card-head's own BOX is always exactly the card's content width — as
+       a stretched item of the column-flex .card it can't be anything else,
+       which is why every measurement of the card, the track and the
+       viewport kept coming back correct. But it is itself a flex ROW whose
+       two items (a mono 1.4rem repo NAME, and a white-space:nowrap
+       language) both default to min-width:auto, so neither can shrink below
+       its min-content. "cultural-infrastructure" at 22.4px mono breaks only
+       at its hyphen — a ~185px shortest segment — and the language chip
+       adds ~80px more, so the row needs ~279px against the 266px a 360px
+       phone actually has (226px at 320px). Flex items that can't shrink
+       don't force their container wider; they OVERFLOW it. The text simply
+       renders past the card's rounded right border, out to the screen edge.
+
+       And it explains the other half of the original report — "the left
+       side has the previous card bleeding into the center." Card N-1 sits
+       immediately left of the viewport; ITS head text overflows rightwards
+       too, straight across the clip edge into view.
+
+       overflow-wrap:anywhere (not word-break/overflow-wrap:break-word) is
+       the specific tool here: only `anywhere` reduces the element's
+       min-content size, which is exactly the quantity the flex row is
+       refusing to shrink past. flex-wrap lets the language drop to its own
+       line before it ever comes to breaking the name mid-word. */
+    .card-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      flex-wrap: wrap; gap: 14px; margin-bottom: 14px;
+    }
+    .card-name { font-family: var(--mono); font-size: 1.4rem; font-weight: 700; color: var(--fg); letter-spacing: -0.01em; transition: color 0.2s; min-width: 0; overflow-wrap: break-word; overflow-wrap: anywhere; }
     .card:hover .card-name { color: var(--accent); }
-    .card-meta { font-family: var(--mono); font-size: 0.78rem; color: var(--fg-mute); white-space: nowrap; letter-spacing: 0.04em; }
+    .card-meta { font-family: var(--mono); font-size: 0.78rem; color: var(--fg-mute); white-space: nowrap; letter-spacing: 0.04em; min-width: 0; }
     .card-meta .stat { color: var(--fg-dim); }
     .card-meta .stat .n { color: var(--accent); font-weight: 700; }
     .card-media {
@@ -380,9 +427,18 @@
       text-transform: uppercase;
       color: var(--fg);
     }
-    .card p { color: var(--fg-dim); font-size: 1.02rem; line-height: 1.65; margin-bottom: 16px; max-width: 70ch; }
+    /* overflow-wrap:anywhere on every card text run, same reasoning as
+       .card-head: card copy is repo-derived, so it carries URLs, dotted
+       paths and long hyphenated topics that have no break opportunity a
+       266px column can use. `anywhere` is the only value that lowers
+       min-content — break-word/word-break leave intrinsic sizing alone,
+       so a flex or grid track still refuses to shrink and the text still
+       overflows sideways. */
+    .card p { color: var(--fg-dim); font-size: 1.02rem; line-height: 1.65; margin-bottom: 16px; max-width: 70ch; overflow-wrap: break-word; overflow-wrap: anywhere; }
     .card-tags { display: flex; flex-wrap: wrap; gap: 8px; font-family: var(--mono); font-size: 0.72rem; color: var(--fg-mute); margin-bottom: 16px; }
-    .card-tags span { padding: 2px 8px; border: 1px solid var(--line-2); border-radius: 99px; letter-spacing: 0.04em; }
+    /* max-width:100% so a single long topic ("mechanistic-interpretability")
+       wraps inside its own pill instead of widening the row past the card. */
+    .card-tags span { padding: 2px 8px; border: 1px solid var(--line-2); border-radius: 99px; letter-spacing: 0.04em; min-width: 0; max-width: 100%; overflow-wrap: break-word; overflow-wrap: anywhere; }
 
     /* README excerpt block (pulled from the project's actual README) */
     .card-readme {
@@ -394,6 +450,7 @@
       color: var(--fg-dim);
       line-height: 1.7;
       max-width: 78ch;
+      overflow-wrap: break-word; overflow-wrap: anywhere;
       transition: border-left-color 0.2s, color 0.2s;
       position: relative;
     }
@@ -452,22 +509,23 @@
     @media (min-width: 720px) {
       .card {
         display: grid;
-        /* min(1fr, 490px), not a bare 1fr: capping the CARD's own outer
-           box (tried twice — once at 1080px, a no-op since .wrap is
-           already narrower; once at 860px, which worked but then read as
-           narrower than every OTHER section on the page, including
-           .activity-shell sitting right below it and requiring its own
-           matching cap to stay aligned — "the double card stack is too
-           narrow compared to the elements above and below it," operator,
-           2026-07-25) kept moving the inconsistency to a different pair
-           of elements instead of removing it. Capping just the TEXT
-           column instead leaves the outer card — and the viewport, and
-           .activity-shell below it — at the page's normal full width,
-           matching Experience/the footer/everything else; a short or
-           missing description ("No description provided.") now leaves
-           bounded blank space within the card, not the whole card itself
-           reading as too narrow or too empty. */
-        grid-template-columns: 264px minmax(0, min(1fr, 490px));
+        /* minmax(0, 1fr) — NOT min(1fr, 490px). `fr` is a <flex> value, and
+           <flex> is not a permitted argument to any CSS math function:
+           min()/max()/calc() accept only <length>/<percentage>/<number>/
+           <angle>/<time>/<frequency>. `min(1fr, 490px)` is a parse error,
+           and a parse error inside a value invalidates the WHOLE
+           declaration — which left .card a display:grid whose columns were
+           implied by grid-template-areas alone, i.e. two `auto` tracks
+           sized from content rather than 264px + the rest. THAT is what
+           "the activity section on desktop blew up in size towards the
+           bottom and right" was (operator, 2026-07-25): an auto-sized media
+           track handing aspect-ratio:1/1 a width it was never meant to get,
+           so the square grew both ways. The 490px cap it was reaching for
+           (bounding blank space beside a short description) isn't worth a
+           second attempt — leaving the card, the viewport and
+           .activity-shell all at the page's normal full width is what image
+           33 was actually asking for. */
+        grid-template-columns: 264px minmax(0, 1fr);
         grid-template-rows: auto auto 1fr auto;
         grid-template-areas:
           "media head"
@@ -682,12 +740,19 @@
     .ev-repo { color: var(--fg); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-top: 1px; }
     .ev-repo:hover { color: var(--accent); }
     .ev-body { min-width: 0; }
+    /* overflow-wrap:anywhere, not word-break:break-word, for the reason
+       spelled out on .card-head: commit subjects carry long paths and URLs,
+       and break-word wraps the rendered text WITHOUT lowering min-content —
+       so the `1fr` track these sit in (see the ≤720px rule below) still
+       sizes itself to the longest unbroken token and pushes the row wider
+       than the list. .activity-list's overflow-x:hidden then hides the
+       result rather than fixing it; `anywhere` actually fits the text. */
     .ev-title {
       color: var(--fg);
       font-family: var(--sans);
       font-size: 0.95rem;
       line-height: 1.45;
-      word-break: break-word;
+      overflow-wrap: break-word; overflow-wrap: anywhere;
     }
     .ev-detail {
       margin-top: 4px;
@@ -695,7 +760,7 @@
       font-family: var(--mono);
       font-size: 0.78rem;
       line-height: 1.45;
-      word-break: break-word;
+      overflow-wrap: break-word; overflow-wrap: anywhere;
     }
     .ev-time { color: var(--fg-mute); font-size: 0.78rem; text-align: right; white-space: nowrap; padding-top: 2px; }
     /* State rows (loading / empty / error) span the full width instead of
