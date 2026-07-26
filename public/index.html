@@ -56,8 +56,22 @@
          100vw can be a hair wider than the true visible viewport when a
          vertical scrollbar is present (it's a layout-viewport unit,
          scrollbar gutter included on most platforms), which would
-         otherwise show as a few px of stray horizontal scroll. */
-      overflow-x: hidden;
+         otherwise show as a few px of stray horizontal scroll.
+         clip, not hidden: overflow-x:hidden forces overflow-y away from
+         its default 'visible' too (the spec pairs the axes the instant
+         either one isn't 'visible'), which makes BODY itself a scroll
+         container — and #site-header's position:sticky then anchors to
+         THAT scrollport instead of the real viewport. Since body's own
+         scrollTop never actually moves (html is document.scrollingElement,
+         not body), the header just silently stopped sticking: it scrolled
+         away with the page like any static element, discovered only once
+         the all-skills ticker moved in here and "does it actually stay
+         pinned" became something worth checking. clip clips the same
+         stray horizontal overflow without establishing a scroll box on
+         either axis (the whole reason .carousel-viewport, .card, and
+         .live-app-modal-body all use it elsewhere on this page) — body
+         stays overflow-y:visible, sticky anchors to the true viewport. */
+      overflow-x: clip;
     }
     @media (max-width: 600px) { body { padding-bottom: 60px; } }
     a { color: var(--accent); text-decoration: none; }
@@ -698,13 +712,38 @@
       .live-app-modal.is-open .live-app-modal-frame { transform: none !important; }
     }
     @media (max-width: 700px) {
-      /* No room to float controls above a fullscreen frame — back inside, same
-         as before, since there's no longer an "outside" to put them in. */
+      /* Controls float ABOVE the frame on desktop because .live-app-modal's
+         76px top padding leaves real room up there. Fullscreen (no padding,
+         frame = the whole viewport) leaves none — floating them on top of
+         the frame instead, like an earlier version of this rule did, plants
+         them directly over the embedded app's OWN top-of-screen UI (its own
+         toolbar, a ruler, its own controls), two unrelated interfaces
+         fighting for the same pixels. Grid-placed in-flow instead of
+         absolutely positioned: nav and controls become a real header row
+         that reserves its own height, and the app fills what's left below
+         it instead of hiding behind it. */
       .live-app-modal { padding: 0; }
-      .live-app-modal-frame { width: 100vw; height: 100dvh; }
-      .live-app-modal-body { border-radius: 0; }
-      .live-app-modal-controls { top: 12px; right: 12px; }
-      .live-app-modal-nav { top: 12px; left: 12px; }
+      .live-app-modal-frame {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        grid-template-rows: auto 1fr;
+        width: 100vw; height: 100dvh;
+      }
+      .live-app-modal-nav, .live-app-modal-controls {
+        position: static;
+        grid-row: 1;
+        align-items: center;
+        padding: 8px 12px;
+        background: var(--bg-2);
+        border-bottom: 1px solid var(--line-2);
+      }
+      .live-app-modal-nav { grid-column: 1; }
+      .live-app-modal-controls { grid-column: 2; }
+      .live-app-modal-body {
+        grid-row: 2; grid-column: 1 / -1;
+        position: static;
+        border-radius: 0;
+      }
       /* No room for the app name too, next to prev/next AND fullscreen/close
          on a phone-width strip — the counter alone ("2 / 3") is enough context. */
       .live-app-modal-label { display: none; }
@@ -862,14 +901,22 @@
     .timeline .what strong { color: var(--fg); font-weight: 600; }
     .timeline .what .role { color: var(--fg-dim); display: block; font-size: 0.86rem; margin-top: 2px; }
     .skills { margin-top: 18px; display: grid; gap: 22px; }
-    /* All-skills ticker (#all-skills-ticker, top of #experience): replaced
-       two rejected per-job attempts (a wrap-to-many-rows fold, then an
-       in-card ticker) with one combined, always-scrolling banner — same
-       breakpoint on both mobile and desktop, unlike the other rails on
-       this page, since there's no fixed-card-width problem here to gate
-       around. Full-bleed (100vw breakout, same formula as the live-app
-       modal's mobile frame) so it reads as a banner across the section's
-       own top seam, not one more thing boxed inside .wrap.
+    /* All-skills ticker (#all-skills-ticker, second row of the sticky
+       .topbar header): replaced two rejected per-job attempts (a
+       wrap-to-many-rows fold, then an in-card ticker) with one combined,
+       always-scrolling banner — same breakpoint on both mobile and
+       desktop, unlike the other rails on this page, since there's no
+       fixed-card-width problem here to gate around. Full-bleed (100vw
+       breakout, same formula as the live-app modal's mobile frame) so it
+       reads as a banner spanning the header's own width, not one more
+       thing boxed inside .wrap. Moved here from mid-page, at the top of
+       #experience (operator call, 2026-07-26): riding along inside
+       .topbar (already position:sticky;top:0) makes it a constant, always-
+       visible fixture instead of something scrolled past once — no
+       separate sticky/top-offset math needed, it just inherits the
+       header's own. Padding is deliberately tight (6px, not the old
+       stand-alone banner's 14px): permanent chrome should cost as little
+       vertical real estate as it can while still being legible.
        Motion is JS-driven (initSkillsTicker(), not a CSS @keyframes
        animation) specifically so a manual drag can hand off to and from
        the auto-scroll cleanly — see that function's own comment for why a
@@ -889,25 +936,12 @@
       width: 100vw;
       margin-left: calc(50% - 50vw);
       margin-right: calc(50% - 50vw);
-      margin-top: -24px; /* #experience's own padding-top (24px) reserved
-        room above this as if it were normal content — pull it back flush
-        against the section's top border instead (operator flagged the gap). */
-      margin-bottom: 26px; /* was flush against .wrap below it — nothing
-        but a 1px border between the ticker and "Stewart Holdings Group",
-        on both mobile and desktop (operator flagged both). */
-      padding: 14px max(24px, calc((100vw - 1800px) / 2));
+      padding: 6px max(24px, calc((100vw - 1800px) / 2));
       box-sizing: border-box;
-      border-bottom: 1px solid var(--line);
       background: var(--bg); /* was --bg-2 (the card-well shade) — operator
         wants this blending into the page, not reading as a distinct box. */
       cursor: grab;
     }
-    /* That 26px gap exists for the ticker's NORMAL next sibling (ordinary
-       page content) — when the popup is what's actually next, the gap
-       just reads as a stray blank strip between two bordered bars, since
-       the popup already carries its own border/background. Zero it only
-       in that one case; the default gap stays untouched otherwise. */
-    .all-skills-ticker:has(+ .skill-popup:not([hidden])) { margin-bottom: 0; }
     .all-skills-ticker::-webkit-scrollbar { display: none; }
     .all-skills-ticker.is-dragging { cursor: grabbing; user-select: none; }
     .skills-tags-track { display: flex; flex-wrap: nowrap; white-space: nowrap; gap: 8px; width: max-content; }
@@ -943,8 +977,7 @@
       width: 100vw;
       margin-left: calc(50% - 50vw);
       margin-right: calc(50% - 50vw);
-      margin-bottom: 26px;
-      padding: 12px max(24px, calc((100vw - 1800px) / 2));
+      padding: 10px max(24px, calc((100vw - 1800px) / 2));
       box-sizing: border-box;
       background: var(--bg-2);
       border-bottom: 1px solid var(--line);
@@ -1242,6 +1275,26 @@
       <a class="cta" href="https://github.com/asuramaya">GitHub →</a>
     </nav>
   </div>
+  <!-- All-skills ticker: lives in the sticky header now, not mid-page — a
+       constant fixture rather than something a visitor only sees once
+       scrolling past #experience (operator call, 2026-07-26). .topbar is
+       already position:sticky;top:0, so nesting the ticker here as
+       .topbar's own second row means it just rides along, no separate
+       sticky/top offset math to keep in sync with the nav row's height.
+       Static HTML here is JOB_SKILLS' two lists flattened + deduped by hand
+       (Stewart Holdings' 24 plus David Weekley's one non-overlapping
+       Zendesk = 25); renderAllSkillsTicker() regenerates it live from the
+       same JOB_SKILLS object so the two can't drift. -->
+  <div id="all-skills-ticker" class="all-skills-ticker">
+    <div class="skills-tags-track">
+      <span class="tags-set"><a href="https://www.microsoft.com/en-us/security/business/identity-access/microsoft-entra-id" target="_blank" rel="noopener">Microsoft Entra ID</a><a href="https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/virtual-dc/active-directory-domain-services-overview" target="_blank" rel="noopener">Active Directory</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-intune" target="_blank" rel="noopener">Intune (MDM)</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-purview" target="_blank" rel="noopener">Microsoft Purview</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-defender" target="_blank" rel="noopener">Microsoft Defender</a><a href="https://duo.com" target="_blank" rel="noopener">Cisco DUO</a><a href="https://abnormalsecurity.com" target="_blank" rel="noopener">Abnormal Security</a><a href="https://www.netskope.com" target="_blank" rel="noopener">Netskope SD-WAN</a><a href="https://www.microsoft.com/windows" target="_blank" rel="noopener">Windows</a><a href="https://www.apple.com/macos/" target="_blank" rel="noopener">macOS</a><a href="https://en.wikipedia.org/wiki/Linux" target="_blank" rel="noopener">Linux</a><a href="https://www.microsoft.com/microsoft-365" target="_blank" rel="noopener">Microsoft 365</a><a href="https://meraki.cisco.com" target="_blank" rel="noopener">Cisco Meraki</a><a href="https://www.veeam.com" target="_blank" rel="noopener">Veeam</a><a href="https://www.citrix.com" target="_blank" rel="noopener">Citrix</a><a href="https://www.parallels.com" target="_blank" rel="noopener">Parallels</a><a href="https://learn.microsoft.com/powershell/" target="_blank" rel="noopener">PowerShell</a><a href="https://www.python.org" target="_blank" rel="noopener">Python</a><a href="https://www.gnu.org/software/bash/" target="_blank" rel="noopener">Bash</a><a href="https://www.postgresql.org" target="_blank" rel="noopener">PostgreSQL</a><a href="https://www.docker.com" target="_blank" rel="noopener">Docker</a><a href="https://github.com/features/actions" target="_blank" rel="noopener">GitHub Actions (CI/CD)</a><a href="https://www.mitel.com" target="_blank" rel="noopener">Mitel</a><a href="https://www.ringcentral.com" target="_blank" rel="noopener">RingCentral</a><a href="https://www.zendesk.com" target="_blank" rel="noopener">Zendesk</a></span>
+      <span class="tags-set tags-set-dup" aria-hidden="true"><a href="https://www.microsoft.com/en-us/security/business/identity-access/microsoft-entra-id" target="_blank" rel="noopener" tabindex="-1">Microsoft Entra ID</a><a href="https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/virtual-dc/active-directory-domain-services-overview" target="_blank" rel="noopener" tabindex="-1">Active Directory</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-intune" target="_blank" rel="noopener" tabindex="-1">Intune (MDM)</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-purview" target="_blank" rel="noopener" tabindex="-1">Microsoft Purview</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-defender" target="_blank" rel="noopener" tabindex="-1">Microsoft Defender</a><a href="https://duo.com" target="_blank" rel="noopener" tabindex="-1">Cisco DUO</a><a href="https://abnormalsecurity.com" target="_blank" rel="noopener" tabindex="-1">Abnormal Security</a><a href="https://www.netskope.com" target="_blank" rel="noopener" tabindex="-1">Netskope SD-WAN</a><a href="https://www.microsoft.com/windows" target="_blank" rel="noopener" tabindex="-1">Windows</a><a href="https://www.apple.com/macos/" target="_blank" rel="noopener" tabindex="-1">macOS</a><a href="https://en.wikipedia.org/wiki/Linux" target="_blank" rel="noopener" tabindex="-1">Linux</a><a href="https://www.microsoft.com/microsoft-365" target="_blank" rel="noopener" tabindex="-1">Microsoft 365</a><a href="https://meraki.cisco.com" target="_blank" rel="noopener" tabindex="-1">Cisco Meraki</a><a href="https://www.veeam.com" target="_blank" rel="noopener" tabindex="-1">Veeam</a><a href="https://www.citrix.com" target="_blank" rel="noopener" tabindex="-1">Citrix</a><a href="https://www.parallels.com" target="_blank" rel="noopener" tabindex="-1">Parallels</a><a href="https://learn.microsoft.com/powershell/" target="_blank" rel="noopener" tabindex="-1">PowerShell</a><a href="https://www.python.org" target="_blank" rel="noopener" tabindex="-1">Python</a><a href="https://www.gnu.org/software/bash/" target="_blank" rel="noopener" tabindex="-1">Bash</a><a href="https://www.postgresql.org" target="_blank" rel="noopener" tabindex="-1">PostgreSQL</a><a href="https://www.docker.com" target="_blank" rel="noopener" tabindex="-1">Docker</a><a href="https://github.com/features/actions" target="_blank" rel="noopener" tabindex="-1">GitHub Actions (CI/CD)</a><a href="https://www.mitel.com" target="_blank" rel="noopener" tabindex="-1">Mitel</a><a href="https://www.ringcentral.com" target="_blank" rel="noopener" tabindex="-1">RingCentral</a><a href="https://www.zendesk.com" target="_blank" rel="noopener" tabindex="-1">Zendesk</a></span>
+    </div>
+  </div>
+  <!-- Two-layer click target (initSkillPopup()): a tag click opens this
+       with a one-sentence blurb + the real outbound link, rather than
+       navigating immediately. Empty/hidden until a tag is clicked. -->
+  <div id="skill-popup" class="skill-popup" hidden></div>
 </header>
 
 <main id="top">
@@ -1274,24 +1327,6 @@
 <!-- Experience moved above Work/showcase (operator call, 2026-07-23) —
      was below it. -->
 <section id="experience">
-  <!-- All-skills ticker: per-job "Skills & tools" toggles (tried both a
-       fold and an in-card marquee, neither read right — operator call,
-       2026-07-23) replaced by ONE combined, deduplicated, always-scrolling
-       banner right at the section's own top seam, before .wrap. Static
-       HTML here is JOB_SKILLS' two lists flattened + deduped by hand
-       (Stewart Holdings' 24 plus David Weekley's one non-overlapping
-       Zendesk = 25); renderAllSkillsTicker() regenerates it live from the
-       same JOB_SKILLS object so the two can't drift. -->
-  <div id="all-skills-ticker" class="all-skills-ticker">
-    <div class="skills-tags-track">
-      <span class="tags-set"><a href="https://www.microsoft.com/en-us/security/business/identity-access/microsoft-entra-id" target="_blank" rel="noopener">Microsoft Entra ID</a><a href="https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/virtual-dc/active-directory-domain-services-overview" target="_blank" rel="noopener">Active Directory</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-intune" target="_blank" rel="noopener">Intune (MDM)</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-purview" target="_blank" rel="noopener">Microsoft Purview</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-defender" target="_blank" rel="noopener">Microsoft Defender</a><a href="https://duo.com" target="_blank" rel="noopener">Cisco DUO</a><a href="https://abnormalsecurity.com" target="_blank" rel="noopener">Abnormal Security</a><a href="https://www.netskope.com" target="_blank" rel="noopener">Netskope SD-WAN</a><a href="https://www.microsoft.com/windows" target="_blank" rel="noopener">Windows</a><a href="https://www.apple.com/macos/" target="_blank" rel="noopener">macOS</a><a href="https://en.wikipedia.org/wiki/Linux" target="_blank" rel="noopener">Linux</a><a href="https://www.microsoft.com/microsoft-365" target="_blank" rel="noopener">Microsoft 365</a><a href="https://meraki.cisco.com" target="_blank" rel="noopener">Cisco Meraki</a><a href="https://www.veeam.com" target="_blank" rel="noopener">Veeam</a><a href="https://www.citrix.com" target="_blank" rel="noopener">Citrix</a><a href="https://www.parallels.com" target="_blank" rel="noopener">Parallels</a><a href="https://learn.microsoft.com/powershell/" target="_blank" rel="noopener">PowerShell</a><a href="https://www.python.org" target="_blank" rel="noopener">Python</a><a href="https://www.gnu.org/software/bash/" target="_blank" rel="noopener">Bash</a><a href="https://www.postgresql.org" target="_blank" rel="noopener">PostgreSQL</a><a href="https://www.docker.com" target="_blank" rel="noopener">Docker</a><a href="https://github.com/features/actions" target="_blank" rel="noopener">GitHub Actions (CI/CD)</a><a href="https://www.mitel.com" target="_blank" rel="noopener">Mitel</a><a href="https://www.ringcentral.com" target="_blank" rel="noopener">RingCentral</a><a href="https://www.zendesk.com" target="_blank" rel="noopener">Zendesk</a></span>
-      <span class="tags-set tags-set-dup" aria-hidden="true"><a href="https://www.microsoft.com/en-us/security/business/identity-access/microsoft-entra-id" target="_blank" rel="noopener" tabindex="-1">Microsoft Entra ID</a><a href="https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/virtual-dc/active-directory-domain-services-overview" target="_blank" rel="noopener" tabindex="-1">Active Directory</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-intune" target="_blank" rel="noopener" tabindex="-1">Intune (MDM)</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-purview" target="_blank" rel="noopener" tabindex="-1">Microsoft Purview</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-defender" target="_blank" rel="noopener" tabindex="-1">Microsoft Defender</a><a href="https://duo.com" target="_blank" rel="noopener" tabindex="-1">Cisco DUO</a><a href="https://abnormalsecurity.com" target="_blank" rel="noopener" tabindex="-1">Abnormal Security</a><a href="https://www.netskope.com" target="_blank" rel="noopener" tabindex="-1">Netskope SD-WAN</a><a href="https://www.microsoft.com/windows" target="_blank" rel="noopener" tabindex="-1">Windows</a><a href="https://www.apple.com/macos/" target="_blank" rel="noopener" tabindex="-1">macOS</a><a href="https://en.wikipedia.org/wiki/Linux" target="_blank" rel="noopener" tabindex="-1">Linux</a><a href="https://www.microsoft.com/microsoft-365" target="_blank" rel="noopener" tabindex="-1">Microsoft 365</a><a href="https://meraki.cisco.com" target="_blank" rel="noopener" tabindex="-1">Cisco Meraki</a><a href="https://www.veeam.com" target="_blank" rel="noopener" tabindex="-1">Veeam</a><a href="https://www.citrix.com" target="_blank" rel="noopener" tabindex="-1">Citrix</a><a href="https://www.parallels.com" target="_blank" rel="noopener" tabindex="-1">Parallels</a><a href="https://learn.microsoft.com/powershell/" target="_blank" rel="noopener" tabindex="-1">PowerShell</a><a href="https://www.python.org" target="_blank" rel="noopener" tabindex="-1">Python</a><a href="https://www.gnu.org/software/bash/" target="_blank" rel="noopener" tabindex="-1">Bash</a><a href="https://www.postgresql.org" target="_blank" rel="noopener" tabindex="-1">PostgreSQL</a><a href="https://www.docker.com" target="_blank" rel="noopener" tabindex="-1">Docker</a><a href="https://github.com/features/actions" target="_blank" rel="noopener" tabindex="-1">GitHub Actions (CI/CD)</a><a href="https://www.mitel.com" target="_blank" rel="noopener" tabindex="-1">Mitel</a><a href="https://www.ringcentral.com" target="_blank" rel="noopener" tabindex="-1">RingCentral</a><a href="https://www.zendesk.com" target="_blank" rel="noopener" tabindex="-1">Zendesk</a></span>
-    </div>
-  </div>
-  <!-- Two-layer click target (initSkillPopup()): a tag click opens this
-       with a one-sentence blurb + the real outbound link, rather than
-       navigating immediately. Empty/hidden until a tag is clicked. -->
-  <div id="skill-popup" class="skill-popup" hidden></div>
   <div class="wrap">
     <div class="bg-grid">
       <div>
