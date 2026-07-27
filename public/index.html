@@ -12,7 +12,7 @@
   <meta property="og:image" content="https://asuramaya.com/assets/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="asuramaya. — architect of illusions. Real, running software embedded live in the page, not screenshots." />
+  <meta property="og:image:alt" content="asuramaya. — Hector Chavez. Real, running software embedded live in the page, not screenshots." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://asuramaya.com/assets/og-image.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -50,7 +50,7 @@
       background: var(--bg); color: var(--fg);
       font-family: var(--sans); font-size: 16px; line-height: 1.65;
       -webkit-font-smoothing: antialiased; min-height: 100vh;
-      padding-bottom: 56px;   /* clear the fixed footer chin */
+      padding-bottom: 0;   /* footer is mobile-only now (see @media 760px), desktop needs no chin clearance */
       /* Guards every full-bleed 100vw breakout on the page (the all-skills
          ticker, its popup, the live-app modal on mobile, the Skills rail):
          100vw can be a hair wider than the true visible viewport when a
@@ -73,6 +73,7 @@
          stays overflow-y:visible, sticky anchors to the true viewport. */
       overflow-x: clip;
     }
+    @media (max-width: 760px) { body { padding-bottom: 56px; } }   /* clear the fixed footer chin, mobile only */
     @media (max-width: 600px) { body { padding-bottom: 60px; } }
     a { color: var(--accent); text-decoration: none; }
     a:hover { color: var(--accent-2); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
@@ -1214,10 +1215,12 @@
       [data-drag-scroll].is-dragging { cursor: grabbing; user-select: none; }
     }
 
-    /* Footer */
+    /* Footer: mobile-only (see @media 760px below). Desktop already has
+       the name in the header brand-tag and Resume in the nav, so the
+       fixed bottom bar was pure redundancy there. */
     footer {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 10;
-      min-height: 52px; padding: 8px 0; display: flex; align-items: center;
+      min-height: 52px; padding: 8px 0; display: none; align-items: center;
       background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
       border-top: 1px solid var(--line); color: var(--fg-mute); font-size: 0.86rem; font-family: var(--mono);
     }
@@ -1237,6 +1240,7 @@
        GitHub CTA, dropping Resume from reach until now. */
     .footer-resume-link { display: none; }
     @media (max-width: 760px) {
+      footer { display: flex; }
       .footer-resume-link { display: inline; color: var(--fg-dim); }
       .footer-resume-link:hover { color: var(--accent); text-decoration: none; }
     }
@@ -1265,7 +1269,7 @@
   <div class="wrap">
     <div class="brand-group">
       <a class="brand" href="#top" id="brand-link">asuramaya<span class="dot" id="mayasabha-dot" title="the floor is not always what it looks like">.</span></a>
-      <span class="brand-tag">architect of illusions</span>
+      <span class="brand-tag">Hector Chavez</span>
     </div>
     <nav>
       <a href="#experience">Experience</a>
