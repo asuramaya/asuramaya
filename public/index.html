@@ -1053,7 +1053,18 @@
       border-radius: 50%; background: var(--dot); box-shadow: 0 0 7px var(--dot);
     }
     .proj-node[data-ongoing]::after {
-      content: ''; position: absolute; left: -22.5px; top: 4.5px; width: 14px; height: 14px;
+      /* left/top are -1px past the naive "center minus half-size" math:
+         this file has no box-sizing:border-box reset, so the 1px border
+         renders OUTSIDE the declared 14x14 box (content-box, the CSS
+         default) — the true rendered box is 16x16, and transform-origin
+         (the pulse animation's scale pivot) centers on THAT box, not the
+         14x14 one the naive formula assumed. Left uncompensated, the
+         ring's real center sat 1px right+down of the dot's — barely
+         visible at rest, glaring once the pulse scales it to 1.5x
+         (confirmed by freezing the animation at several phases and
+         comparing screenshots). This -1px on each puts the true 16x16
+         center back on the dot's. */
+      content: ''; position: absolute; left: -23.5px; top: 3.5px; width: 14px; height: 14px;
       border-radius: 50%; border: 1px solid var(--dot); opacity: 0.5;
       animation: proj-pulse 2.2s ease-out infinite;
     }
@@ -1216,7 +1227,9 @@
          → node-relative -23.5; another 12px gap before node content
          actually starts. */
       .proj-node::before { left: 4px; top: -21px; }
-      .proj-node[data-ongoing]::after { left: 1.5px; top: -23.5px; }
+      /* -1px on each vs. the naive centering math, same content-box border
+         inflation as the base rule above. */
+      .proj-node[data-ongoing]::after { left: 0.5px; top: -24.5px; }
       .proj-domain-label { left: 4px; top: -44px; }
       /* Mouse-drag panning (see the drag-scroll script near start()): these
          rails are read-only card rows, not embeds, so a click-drag gesture
