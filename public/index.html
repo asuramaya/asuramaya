@@ -1304,18 +1304,28 @@
     <h1>asuramaya<span class="accent">.</span></h1>
     <p class="name-line"><strong>Hector Chavez</strong><span class="sep">·</span><span class="role">AI &amp; systems engineer</span><span class="sep">·</span><span class="role">enterprise IT leader</span><span class="sep">·</span><span class="role">bilingual EN/ES</span></p>
     <p class="meta" id="hero-stat"></p>
-    <p class="lede">
-      I build production systems, not demos: a tool that renders what a language model actually computes
-      inside itself, a sequence-model kernel published on PyPI, a Rust hypervisor running macOS and Windows
-      as first-class guests under Linux, the event-sourced memory graph a live fleet of AI agents runs on
-      today.
-    </p>
-    <p class="lede">
-      I can build like that because I've spent six years as the last line of defense for infrastructure
-      that couldn't go down — sole IT for a <strong>$3 billion</strong> construction holding company,
-      endpoints across 90 homebuilder offices, Harris County's COVID vaccination sites at the worst of the
-      surge. That's where I learned what actually breaks, and what actually matters when it does.
-    </p>
+    <!-- Static copy here is the no-JS fallback (and must stay word-for-word
+         in sync with resume.html's #summary by hand until JS overwrites
+         it) — renderHeroSummary() replaces this on load with .summary's
+         own paragraphs fetched live from resume.html, so resume.html is
+         the one place the story actually gets edited. Same pattern as
+         #xp-list below, fed by renderResumeXp(). The personal-taste line
+         after this div is site-only and intentionally NOT synced — a
+         resume has no business saying "I like world cuisine." -->
+    <div id="hero-summary">
+      <p class="lede">
+        I build production systems, not demos: a tool that renders what a language model actually computes
+        inside itself, a sequence-model kernel published on PyPI, a Rust hypervisor running macOS and Windows
+        as first-class guests under Linux, the event-sourced memory graph a live fleet of AI agents runs on
+        today.
+      </p>
+      <p class="lede">
+        I can build like that because I've spent six years as the last line of defense for infrastructure
+        that couldn't go down — sole IT for a <strong>$3 billion</strong> construction holding company,
+        endpoints across 90 homebuilder offices, Harris County's COVID vaccination sites at the worst of the
+        surge. That's where I learned what actually breaks, and what actually matters when it does.
+      </p>
+    </div>
     <p class="lede">
       I like world cuisine, the ocean, and complicated espresso drinks.
     </p>
@@ -2300,6 +2310,23 @@
     }, true);
   }
 
+  // Hero's "story" paragraphs (#hero-summary) come from resume.html's own
+  // #summary — resume.html is the source of truth for the narrative, this
+  // page just taps into it, same as renderResumeXp() below does for the
+  // Experience rail. #summary there is a container of <p>s (currently 2)
+  // rather than one dense resume-style paragraph specifically so it reads
+  // right split across two beats on the site — however many <p>s live
+  // there is however many render here, no count assumed.
+  function renderHeroSummary(doc) {
+    var host = document.getElementById('hero-summary');
+    var source = doc.getElementById('summary');
+    var paras = source && source.querySelectorAll('p');
+    if (!host || !paras || !paras.length) return;
+    host.innerHTML = Array.prototype.map.call(paras, function(p) {
+      return '<p class="lede">' + p.innerHTML + '</p>';
+    }).join('');
+  }
+
   function renderResumeXp(doc) {
     var host = document.getElementById('xp-list');
     var jobs = doc.querySelectorAll('.job');
@@ -2425,6 +2452,7 @@
       .then(function(html) {
         if (!html) return;
         var doc = new DOMParser().parseFromString(html, 'text/html');
+        renderHeroSummary(doc);
         renderResumeXp(doc);
       })
       .catch(function() {});   // keep the static fallback on any failure

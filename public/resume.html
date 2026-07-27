@@ -79,6 +79,7 @@
     }
 
     .summary { font-size: 0.95rem; color: var(--ink-soft); line-height: 1.6; }
+    .summary p + p { margin-top: 8px; }
 
     /* Skills */
     .skills { display: grid; gap: 7px; }
@@ -165,18 +166,29 @@
       </div>
     </header>
 
+    <!-- This IS the source of truth for the site's own hero copy — index.html
+         fetches this page and pulls .summary's paragraphs into #hero-summary
+         at runtime (renderHeroSummary(), same pattern as the Experience
+         section below feeding #xp-list via renderResumeXp()). Edit the
+         story here; the site follows automatically. -->
     <section>
       <h2>Summary</h2>
-      <p class="summary">
-        AI and systems engineer building production-grade software solo: a model-forensics tool exposing
-        what LLMs actually compute, a sequence-model kernel published on PyPI, a Rust hypervisor running
-        macOS and Windows as first-class guests under Linux, and an event-sourced memory graph currently
-        coordinating a live fleet of AI agents. That build capability is backed by six years running real
-        infrastructure under real pressure — sole IT for a $3B construction holding company across seven
-        subsidiaries, endpoints for a 90-office homebuilder, and Harris County's COVID vaccination sites at
-        the worst of the surge. As comfortable in PyTorch and Rust as in PowerShell and Entra ID. Bilingual
-        English and Spanish.
-      </p>
+      <div class="summary" id="summary">
+        <p>
+          I build production systems, not demos: a tool that renders what a language model actually
+          computes inside itself, a sequence-model kernel published on PyPI, a Rust hypervisor running
+          macOS and Windows as first-class guests under Linux, the event-sourced memory graph a live
+          fleet of AI agents runs on today.
+        </p>
+        <p>
+          I can build like that because I've spent six years as the last line of defense for
+          infrastructure that couldn't go down — sole IT for a <strong>$3 billion</strong> construction
+          holding company, endpoints across 90 homebuilder offices, Harris County's COVID vaccination
+          sites at the worst of the surge. That's where I learned what actually breaks, and what
+          actually matters when it does. As comfortable in PyTorch and Rust as in PowerShell and Entra
+          ID. Bilingual English and Spanish.
+        </p>
+      </div>
     </section>
 
     <section>
