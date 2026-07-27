@@ -1013,7 +1013,7 @@
        directly above its dot (.proj-domain-label below) instead of making
        a reader cross-reference a key elsewhere on the page. */
     .proj-rail {
-      position: relative; padding-left: 20px; padding-top: 16px;
+      position: relative; padding-left: 30px; padding-top: 16px;
       display: grid; gap: 22px;
       /* Bounded + scrollable on mobile, same shape as .activity-list's push
          history: every node is now auto-open, so without a cap this can
@@ -1025,7 +1025,18 @@
          overflow-y:auto, not overscroll-behavior:contain — same reasoning
          as .activity-list just above: this is inline page content, not a
          modal, so the page scroll should take over once this rail's own
-         scroll is exhausted rather than trapping the gesture. */
+         scroll is exhausted rather than trapping the gesture.
+         padding-left is 30px, not the visually-tighter 20px it looks like
+         it wants: overflow-y:auto forces overflow-x away from visible too
+         (the same axis-pairing that bit body's sticky header elsewhere on
+         this page) — .proj-node's dot/ring/label all live in this padding
+         gutter via negative left offsets, and the ongoing-pulse ring
+         (::after) grows to 1.5x its own size mid-animation. At 20px the
+         ring's grown radius reached past the rail's own clip edge and got
+         sliced into a crescent every cycle (mobile-only, confirmed via a
+         real device screenshot) — 30px keeps the ring's full animated
+         extent inside the box. .proj-rail::before below is offset the same
+         +10px to keep the line centered under the now-shifted dot. */
       max-height: 620px; overflow-y: auto;
       scrollbar-width: thin; scrollbar-color: var(--line-2) transparent;
     }
@@ -1033,7 +1044,7 @@
     .proj-rail::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 3px; }
     .proj-rail::-webkit-scrollbar-track { background: transparent; }
     .proj-rail::before {
-      content: ''; position: absolute; left: 4px; top: 22px; bottom: 6px; width: 2px;
+      content: ''; position: absolute; left: 14px; top: 22px; bottom: 6px; width: 2px;
       background: linear-gradient(to bottom, var(--line-2), var(--line) 92%, transparent);
     }
     .proj-node { position: relative; }
@@ -2214,6 +2225,39 @@
     }, { passive: false });
   }
 
+  // Touch → page scroll handoff for finite vertical rails (.activity-list,
+  // .proj-rail on mobile): overscroll-behavior's default chaining doesn't
+  // reliably cover a touch gesture that starts (or lands mid-drag) while
+  // the inner list is already at its own scroll boundary — confirmed via a
+  // real touch-gesture simulation, Chromium just eats the swipe instead of
+  // handing it to the page, so a user stays stuck at the top/bottom
+  // instead of continuing to scroll the page. Same "don't fight the OS
+  // gesture" principle as attachWheelScroll above, ported to touch:
+  // forward the delta to the page manually only once already maxed in the
+  // gesture's direction, otherwise leave the element's own native scroll
+  // untouched. document.scrollingElement (not body) is what actually
+  // scrolls on this page — see the overflow-x:clip comment on body above.
+  function attachTouchScrollChaining(el) {
+    if (!el) return;
+    var lastY = null;
+    el.addEventListener('touchstart', function(e) {
+      lastY = e.touches.length === 1 ? e.touches[0].clientY : null;
+    }, { passive: true });
+    el.addEventListener('touchmove', function(e) {
+      if (lastY === null || e.touches.length !== 1) return;
+      var y = e.touches[0].clientY;
+      var delta = lastY - y; // positive = finger moving up = content scrolling down
+      lastY = y;
+      if (delta === 0) return;
+      var atTop = el.scrollTop <= 0;
+      var atBottom = el.scrollTop >= el.scrollHeight - el.clientHeight - 1;
+      if ((delta < 0 && atTop) || (delta > 0 && atBottom)) {
+        e.preventDefault();
+        (document.scrollingElement || document.documentElement).scrollTop += delta;
+      }
+    }, { passive: false });
+  }
+
   // Drives the ticker via scrollLeft on a REAL overflow-x:auto container,
   // not a transform + CSS @keyframes animation — two reasons: (1) a CSS
   // animation has no clean way to hand control to a manual drag and back
@@ -2747,6 +2791,11 @@
     // attachWheelAdvance() itself, inside initCarousel().
     attachWheelScroll(document.getElementById('xp-list'));
     attachWheelScroll(document.querySelector('.proj-rail-scroll'));
+    // Touch scroll-chaining for the two finite vertical rails on mobile —
+    // see attachTouchScrollChaining's own comment above for why this needs
+    // manual JS help where the horizontal rails above didn't.
+    attachTouchScrollChaining(document.getElementById('activity-list'));
+    attachTouchScrollChaining(document.getElementById('proj-rail'));
   }
   // load() builds cards; syncResume() fills Experience; renderProjRail()
   // fills the Software & AI timeline; renderAllSkillsTicker() fills the
