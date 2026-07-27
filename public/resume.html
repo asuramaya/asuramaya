@@ -126,8 +126,8 @@
 
     /* Print: clean, ATS-safe, white paper */
     @media print {
-      @page { margin: 0.5in 0.6in; }
-      body { background: #fff; font-size: 10.2pt; }
+      @page { margin: 0.4in 0.6in; }
+      body { background: #fff; font-size: 10pt; }
       .bar { display: none !important; }
       .sheet { max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }
       a { color: var(--ink); text-decoration: none; }
@@ -139,7 +139,7 @@
          orphaned last line with no marker above it (nothing tying it back
          to its <li>) read as a stray fragment, not a continuation. */
       ul.bullets li { break-inside: avoid; }
-      section { margin-top: 12px; }
+      section { margin-top: 10px; }
     }
   </style>
 </head>
@@ -271,19 +271,23 @@
           <span class="v">Rust, TypeScript, React, async services (Tokio / Axum), SVG</span></div>
       </div>
       <ul class="bullets">
-        <li><strong>mudra / sutra</strong>: a single-day FIDO2 tool for sealing release artifacts across a
-          fleet of repos, later generalized into sutra, the shared substrate four independent daemons
-          converged into once the same hardened pattern proved out four times over.</li>
-        <li><strong>hector-vector</strong>: raster-to-vector-to-raster pipelines, tracing bitmaps to clean
-          vector paths and rendering them back to inspect the round trip.</li>
-        <li><strong>rotten-apple</strong>: Rust Xen hypervisor toolkit lifting a bare-metal machine into dom0,
-          running macOS and Windows as first-class guests under one Wayland Linux desktop.</li>
-        <li><strong>osiris</strong>: event-sourced Postgres memory graph coordinating a live fleet of
-          concurrent AI agents — provenance on every fact, shared across the fleet in real time.</li>
-        <li><strong>monsterhouse</strong>: real-time livestream pipeline auto-detecting clip-worthy moments
-          across chat, audio, and vision; eight ML models sharing one 8GB GPU, shipped as a small SaaS.</li>
+        <li><strong>mudra / sutra</strong>: shared infrastructure for a family of Linux system pills.
+          sutra is the runtime vendored byte-identical into each one; mudra signs and seals releases
+          across the family via SSH+FIDO2, without holding key material.</li>
+        <li><strong>hector-vector</strong>: a free, browser-based SVG editor at hector-vector.com; the
+          desktop app adds an AI raster-to-vector pipeline and offline fonts.</li>
+        <li><strong>rotten-apple</strong>: Rust Xen hypervisor lifting a bare-metal machine into dom0,
+          running macOS and Windows as first-class guests today. End goal: a Xen mesh across multiple
+          machines, the scope of Parallels and XCP-ng combined in one open toolkit.</li>
+        <li><strong>osiris</strong>: keyless, provenance-first entity-graph engine, an event-sourced
+          Postgres ledger where every fact records how it was obtained. Two faces: cross-project memory
+          for a fleet of AI coding sessions, and OSINT entity intelligence pulling from anything on the
+          public record.</li>
+        <li><strong>monsterhouse</strong>: real-time livestream clip generator, platform-agnostic by
+          design. One focal pipeline follows the hottest stream while cheap monitors watch the rest and
+          trigger focus swaps; eight ML models sharing one 8GB GPU, shipped as a small SaaS.</li>
         <li><strong>handlingtheloop</strong>: serverless browser DJ app mixing public YouTube tracks,
-          rekordbox/DDJ-FLX style — reverse-engineered a DJ controller's undocumented MIDI protocol and
+          rekordbox/DDJ-FLX style. Reverse-engineered a DJ controller's undocumented MIDI protocol and
           worked around a cloud provider-wide IP bot-wall to ship it.</li>
       </ul>
     </section>
