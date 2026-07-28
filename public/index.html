@@ -1052,18 +1052,6 @@
       content: ''; position: absolute; left: -20px; top: 7px; width: 9px; height: 9px;
       border-radius: 50%; background: var(--dot); box-shadow: 0 0 7px var(--dot);
     }
-    .proj-node[data-ongoing]::after {
-      /* Static ring, no animation — was a scale(0.6->1.5) pulse, but that
-         scaling kept exposing a 1px center-vs-dot mismatch as a visible
-         crescent no matter how precisely the base position was corrected
-         (content-box border inflation, see git history), so animating this
-         at all wasn't worth the fight. left/top still account for that
-         1px border-outside-the-box inflation (true rendered box is 16x16,
-         not the declared 14x14), so the static ring itself sits correctly
-         centered on the dot. */
-      content: ''; position: absolute; left: -23.5px; top: 3.5px; width: 14px; height: 14px;
-      border-radius: 50%; border: 1px solid var(--dot); opacity: 0.5;
-    }
     /* Sits directly above the dot (left column below-and-left of a node's
        own top edge is otherwise empty — the inter-node gap was widened
        from 10px to 22px above specifically to give this room without
@@ -1202,7 +1190,7 @@
           problem, and clipping a tall peak card here would be a real loss */
       }
       /* Line rotates from a left rail (vertical stack) to a top rail
-         (horizontal row); dot + pulse ring move from left-of-node to
+         (horizontal row); dot + label move from left-of-node to
          above-node to match. */
       .proj-rail::before {
         left: 0; right: 0; top: 27px; bottom: auto; height: 2px; width: auto;
@@ -1213,17 +1201,12 @@
       /* NEGATIVE top, same shape as the vertical version's negative LEFT:
          #proj-rail's padding-top:44px pushes node content down 44px from
          the rail's own top edge, so each node's OWN top edge already sits
-         at rail-space y=44 — label/dot/ring below all reach UP into that
+         at rail-space y=44 — label/dot below both reach UP into that
          gutter via negative node-relative offsets: label spans rail-space
          0-13 → node-relative -44; a 10px gap, then dot at rail-space 23-32
          → node-relative -21, landing right on the line (rail-space
-         top:27px); ring centered on the dot's center (rail-space 27.5)
-         → node-relative -23.5; another 12px gap before node content
-         actually starts. */
+         top:27px); another 12px gap before node content actually starts. */
       .proj-node::before { left: 4px; top: -21px; }
-      /* -1px on each vs. the naive centering math, same content-box border
-         inflation as the base rule above. */
-      .proj-node[data-ongoing]::after { left: 0.5px; top: -24.5px; }
       .proj-domain-label { left: 4px; top: -44px; }
       /* Mouse-drag panning (see the drag-scroll script near start()): these
          rails are read-only card rows, not embeds, so a click-drag gesture
@@ -2471,7 +2454,7 @@
       var nameHtml = (p.workKey ? '<a href="#work=' + escape(p.workKey) + '">' + escape(p.name) + '</a>' : escape(p.name));
       var domainLabel = '<span class="proj-domain-label">' + escape(p.domain) + '</span>';
       if (p.peak) {
-        return '<div class="proj-node" style="--dot:' + dot + '"' + (p.ongoing ? ' data-ongoing' : '') + '>'
+        return '<div class="proj-node" style="--dot:' + dot + '">'
           +   domainLabel
           +   '<div class="proj-peak">'
           +     '<div class="proj-peak-head"><span class="proj-name">' + nameHtml + '</span><span class="proj-when">' + escape(p.when) + '</span></div>'
@@ -2484,7 +2467,7 @@
       // "auto expanded" now) — still a real <details>, so a visitor CAN
       // collapse one back down if they want, this just stops with every
       // non-peak node starting closed.
-      return '<div class="proj-node" style="--dot:' + dot + '"' + (p.ongoing ? ' data-ongoing' : '') + '>'
+      return '<div class="proj-node" style="--dot:' + dot + '">'
         +   domainLabel
         +   '<details open>'
         +     '<summary><span class="proj-name">' + escape(p.name) + '</span><span class="proj-when">' + escape(p.when) + '</span></summary>'
