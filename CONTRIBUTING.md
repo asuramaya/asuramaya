@@ -10,13 +10,14 @@ No build step, no dependencies for the site itself. Edit, then ship it yourself:
 scripts/deploy.sh
 ```
 
-That regenerates `public/resume.pdf` and `public/resume.docx` from the current
-`public/resume.html` and then runs `wrangler deploy`. Both are baked
-snapshots, not source — nothing keeps either in sync with `resume.html`
-automatically otherwise, and they *will* go stale the moment you edit the
-résumé copy without regenerating them. If `resume.html` didn't change, both
-render steps are harmless no-ops; bare `wrangler deploy` still works, it
-just won't touch either file.
+That regenerates `public/resume.pdf`, `public/resume.docx`, and the cover
+letter's `public/cover-letter-forward-deployed-engineer.{pdf,docx}` from
+their own current sources, then runs `wrangler deploy`. All four are baked
+snapshots, not source — nothing keeps any of them in sync with their
+`.html`/`.md` source automatically otherwise, and they *will* go stale the
+moment you edit the source copy without regenerating them. If nothing
+changed, every render step here is a harmless no-op; bare `wrangler deploy`
+still works, it just won't touch any of them.
 
 - `scripts/render_resume_pdf.py` — headless-Chrome print. Needs
   Chrome/Chromium and the `websockets` Python package on your machine. This
@@ -40,6 +41,28 @@ just won't touch either file.
   warns (not blocks) if it doesn't.
 
 That's the whole deploy — there's no CI push-to-deploy yet. GitHub Pages for this repo is deliberately **off** (it can't serve `public/`'s layout anyway); `git push` updates the source of truth but does **not** touch the live site.
+
+### Cover letter (`public/cover-letter-forward-deployed-engineer.pdf`/`.docx`)
+
+`public/cover-letter-forward-deployed-engineer.md` is the source of truth
+for a generic, reusable cover letter (only the date/hiring-manager/company
+need filling in per application). `scripts/render_cover_letter_pdf.py` and
+`scripts/render_cover_letter_docx.py` parse the body paragraphs straight
+out of that file and wrap them in a proper letter layout (name/contact
+header, a generic "Dear Hiring Team," salutation, sign-off), same pattern
+as `resume.html` feeding `resume.pdf`/`resume.docx`, same font hardening
+reused from the resume's PDF pipeline. Edit the letter in the `.md`, then
+rerun both scripts (the DOCX one needs `scripts/.venv`, same as
+`render_resume_docx.py` above) — or just run `scripts/deploy.sh`, which
+does this automatically now alongside the resume. Lives in `public/`
+next to the resume files, so it's a directly downloadable (if unlinked)
+asset on the live site, same as `resume.pdf`; nothing in the site's nav
+currently links to it.
+
+`cover-letter-template.md`, by contrast, stays at the repo root — it's the
+reusable *skeleton* for drafting a new letter from scratch (full of
+`[BRACKETS]` and track-choice notes), not a finished document, so it isn't
+meant to be served or downloaded.
 
 ---
 
