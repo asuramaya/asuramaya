@@ -97,7 +97,7 @@ def set_default_font(doc):
         hstyle.font.name = BODY_FONT
         hstyle.font.color.rgb = None  # inherit — don't let the theme force a colored heading
         hstyle.font.size = Pt(13)
-        hstyle.paragraph_format.space_before = Pt(10)
+        hstyle.paragraph_format.space_before = Pt(24)
         hstyle.paragraph_format.space_after = Pt(4)
 
     bullet_style = doc.styles["List Bullet"]

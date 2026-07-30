@@ -76,9 +76,17 @@
        (Taleo specifically) parse it more reliably than any PDF, but the PDF
        stays the default: it preserves visual fidelity for the human who
        reads it after clearing screening, and it's already been hardened
-       against every PDF-specific parsing failure mode this site found. */
-    .bar .dl-btn-secondary { font: inherit; color: var(--ink-soft); font-size: 0.82rem; }
-    .bar .dl-btn-secondary:hover { color: var(--accent); text-decoration: underline; }
+       against every PDF-specific parsing failure mode this site found.
+       Same button shape/size as .dl-btn now (was a bare text link before —
+       read as an unstyled afterthought next to two real buttons), just a
+       muted border/text color so it still reads as the lesser option
+       without looking like it doesn't belong in the same row. */
+    .bar .dl-btn-secondary {
+      font: inherit; font-weight: 600; text-decoration: none;
+      color: var(--ink-soft); background: transparent; border: 1px solid var(--rule);
+      padding: 7px 15px; border-radius: 6px;
+    }
+    .bar .dl-btn-secondary:hover { border-color: var(--ink); color: var(--ink); }
 
     /* The page itself */
     .sheet {
@@ -201,7 +209,7 @@
          orphaned last line with no marker above it (nothing tying it back
          to its <li>) read as a stray fragment, not a continuation. */
       ul.bullets li { break-inside: avoid; }
-      section { margin-top: 8px; }
+      section { margin-top: 40px; }
     }
   </style>
 </head>
@@ -212,7 +220,7 @@
     <div class="bar-actions">
       <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
       <a class="dl-btn" href="resume.pdf" download="hector-chavez-resume.pdf">Download PDF ↓</a>
-      <a class="dl-btn-secondary" href="resume.docx" download="hector-chavez-resume.docx" title="Some older ATS installs parse this more reliably than any PDF">.docx ↓</a>
+      <a class="dl-btn-secondary" href="resume.docx" download="hector-chavez-resume.docx" title="Some older ATS installs parse this more reliably than any PDF">Download .docx ↓</a>
     </div>
   </div>
 
