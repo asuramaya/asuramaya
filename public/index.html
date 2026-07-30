@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>asuramaya — Hector Chavez · AI &amp; systems engineer</title>
-  <meta name="description" content="Hector Chavez (asuramaya): AI and systems engineer in Houston. Three years directing IT for a $3B construction holding company, now pointed at a fleet of AI agents running in parallel." />
+  <meta name="description" content="Hector Chavez (asuramaya): AI and systems engineer. Three years directing IT for a $3B construction holding company, now orchestrating dozens of agents to build software for private clients and the open source community." />
   <meta property="og:title" content="asuramaya — Hector Chavez · AI &amp; systems engineer" />
-  <meta property="og:description" content="AI and systems engineer in Houston. Three years directing enterprise IT for a $3B construction holding company, now pointed at a fleet of AI agents running in parallel." />
+  <meta property="og:description" content="AI and systems engineer. Three years directing enterprise IT for a $3B construction holding company, now orchestrating dozens of agents to build software for private clients and the open source community." />
   <meta property="og:url" content="https://asuramaya.com/" />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://asuramaya.com/assets/og-image.png" />
@@ -15,6 +15,22 @@
   <meta property="og:image:alt" content="asuramaya. — Hector Chavez, AI and systems engineer." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://asuramaya.com/assets/og-image.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "Hector Chavez",
+    "alternateName": "asuramaya",
+    "url": "https://asuramaya.com/",
+    "image": "https://asuramaya.com/assets/og-image.png",
+    "jobTitle": "AI & Systems Engineer",
+    "description": "AI and systems engineer. Three years directing enterprise IT for a $3B construction holding company, now orchestrating dozens of agents to build software for private clients and the open source community.",
+    "sameAs": [
+      "https://github.com/asuramaya",
+      "https://www.linkedin.com/in/hector-chavez-291765237"
+    ]
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
@@ -135,6 +151,14 @@
     .meta:empty { display: none; }
     .meta span::before { content: "·  "; color: var(--line-2); }
     .meta span:first-child::before { content: ""; }
+    /* #hero-stat's two spans (last-push, live pulse) fill in on independent
+       async schedules — the pulse's same-origin heartbeat routinely beats
+       the cross-origin GitHub fetch back. :first-child alone only covers
+       DOM position, not "did the thing before me actually render anything
+       yet" — without this, an empty push span still counts as occupying
+       slot 1, so pulse (slot 2) got its separator regardless, showing a
+       stray "· 3 people here now" with nothing before the dot. */
+    .meta span:empty ~ span::before { content: ""; }
     .meta a { color: var(--fg-dim); }
 
     /* Sections */
@@ -937,13 +961,14 @@
        .tags-set wraps each "copy" of the (deduplicated) tag list as a
        transparent (display:contents) group; .tags-set-dup is the second
        copy that makes the loop seamless. */
-    /* Holds the ticker plus its collapse toggle: the toggle sits absolute
-       within this so it stays put at a fixed spot regardless of the
-       ticker's own horizontal scroll position or collapsed height. */
+    /* Holds just the ticker itself now; position:relative stays for the
+       edge-fade ::after below. The toggle used to live in here too
+       (absolute, top-right) — moved out to sit centered underneath
+       instead, see .ticker-toggle. */
     .ticker-wrap { position: relative; }
-    /* Short fade so a tag scrolling under the toggle button reads as
-       trailing off, not getting chopped in half — hidden once collapsed
-       since there's nothing left to fade. */
+    /* Short fade at the clipped right edge, so a tag scrolling off the
+       viewport boundary reads as trailing away, not getting chopped in
+       half — hidden once collapsed since there's nothing left to fade. */
     .ticker-wrap::after {
       content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 36px;
       background: linear-gradient(to right, transparent, var(--bg) 75%);
@@ -980,18 +1005,44 @@
     }
     .all-skills-ticker::-webkit-scrollbar { display: none; }
     .all-skills-ticker.is-dragging { cursor: grabbing; user-select: none; }
+    /* A pull-tab hanging entirely OUTSIDE .topbar's own bottom border —
+       none of it tucked inside, all of it below the line — meant to read
+       like the tab on a window blind (which hangs OFF the frame, not
+       straddling it): grab the middle, pull to open or close, the strip
+       itself does the rolling (its own max-height transition above
+       already unrolls downward on expand, rolls back up on collapse).
+       Absolutely positioned against .topbar (already position:sticky, so
+       it's a valid containing block) rather than sitting in normal flow —
+       flow would reserve real height for it inside .topbar, pushing the
+       border down and leaving a dead gap between the border and the hero
+       section below once the ticker itself collapses to 0. bottom:0 +
+       translateY(100% + 1px) — not just 100% — pins the tab's TOP edge to
+       the OUTER edge of the border and lets the whole box hang below it:
+       bottom:0 on an absolutely positioned child is measured against
+       .topbar's padding edge, not its border edge, so plain 100% (using
+       only the tab's own height) left its top edge flush with the INSIDE
+       of the border, still covering the 1px border stroke itself —
+       confirmed by measuring both rects directly (tabTop landed exactly
+       one border-width above topbarBottom, not level with it). The extra
+       +1px matches .topbar's own border-bottom width, closing that gap
+       exactly rather than by eye. The translate's percentage term is
+       still relative to the tab's own box, so this stays fully external
+       even as height grows on hover. bottom:0 tracks .topbar's own height
+       live as the ticker's max-height transition plays, no coordinate
+       math to keep in sync. */
     .ticker-toggle {
-      position: absolute; top: 3px; right: 6px; z-index: 3;
+      position: absolute; bottom: 0; left: 50%; transform: translate(-50%, calc(100% + 1px));
       display: flex; align-items: center; justify-content: center;
-      width: 22px; height: 22px; padding: 0;
-      background: var(--bg); border: 1px solid transparent; border-radius: 5px;
+      width: 26px; height: 14px; padding: 0;
+      background: var(--bg); border: 1px solid var(--line-2);
+      border-radius: 6px;
       color: var(--fg-mute); cursor: pointer; opacity: 0.65;
-      transition: opacity 0.2s, color 0.2s, border-color 0.2s;
+      transition: opacity 0.2s, color 0.2s, border-color 0.2s, height 0.2s;
     }
     .ticker-toggle:hover, .ticker-toggle:focus-visible {
-      opacity: 1; color: var(--accent); border-color: var(--line-2);
+      opacity: 1; color: var(--accent); border-color: var(--accent); height: 18px;
     }
-    .ticker-toggle svg { width: 13px; height: 13px; transition: transform 0.25s ease; }
+    .ticker-toggle svg { width: 11px; height: 11px; transition: transform 0.25s ease; }
     /* Chevron points UP while open (an affordance to collapse it), flips to
        point DOWN once collapsed (an affordance to bring it back). */
     .ticker-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
@@ -1347,10 +1398,10 @@
       <span class="tags-set tags-set-dup" aria-hidden="true"><a href="https://www.microsoft.com/en-us/security/business/identity-access/microsoft-entra-id" target="_blank" rel="noopener" tabindex="-1">Microsoft Entra ID</a><a href="https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/virtual-dc/active-directory-domain-services-overview" target="_blank" rel="noopener" tabindex="-1">Active Directory</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-intune" target="_blank" rel="noopener" tabindex="-1">Intune (MDM)</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-purview" target="_blank" rel="noopener" tabindex="-1">Microsoft Purview</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-defender" target="_blank" rel="noopener" tabindex="-1">Microsoft Defender</a><a href="https://duo.com" target="_blank" rel="noopener" tabindex="-1">Cisco DUO</a><a href="https://abnormalsecurity.com" target="_blank" rel="noopener" tabindex="-1">Abnormal Security</a><a href="https://www.netskope.com" target="_blank" rel="noopener" tabindex="-1">Netskope SD-WAN</a><a href="https://www.microsoft.com/windows" target="_blank" rel="noopener" tabindex="-1">Windows</a><a href="https://www.apple.com/macos/" target="_blank" rel="noopener" tabindex="-1">macOS</a><a href="https://en.wikipedia.org/wiki/Linux" target="_blank" rel="noopener" tabindex="-1">Linux</a><a href="https://www.microsoft.com/microsoft-365" target="_blank" rel="noopener" tabindex="-1">Microsoft 365</a><a href="https://meraki.cisco.com" target="_blank" rel="noopener" tabindex="-1">Cisco Meraki</a><a href="https://www.veeam.com" target="_blank" rel="noopener" tabindex="-1">Veeam</a><a href="https://www.citrix.com" target="_blank" rel="noopener" tabindex="-1">Citrix</a><a href="https://www.parallels.com" target="_blank" rel="noopener" tabindex="-1">Parallels</a><a href="https://learn.microsoft.com/powershell/" target="_blank" rel="noopener" tabindex="-1">PowerShell</a><a href="https://www.python.org" target="_blank" rel="noopener" tabindex="-1">Python</a><a href="https://www.gnu.org/software/bash/" target="_blank" rel="noopener" tabindex="-1">Bash</a><a href="https://www.postgresql.org" target="_blank" rel="noopener" tabindex="-1">PostgreSQL</a><a href="https://www.docker.com" target="_blank" rel="noopener" tabindex="-1">Docker</a><a href="https://github.com/features/actions" target="_blank" rel="noopener" tabindex="-1">GitHub Actions (CI/CD)</a><a href="https://www.mitel.com" target="_blank" rel="noopener" tabindex="-1">Mitel</a><a href="https://www.ringcentral.com" target="_blank" rel="noopener" tabindex="-1">RingCentral</a><a href="https://www.zendesk.com" target="_blank" rel="noopener" tabindex="-1">Zendesk</a></span>
     </div>
   </div>
+  </div>
   <button type="button" class="ticker-toggle" id="ticker-toggle" aria-expanded="true" aria-controls="all-skills-ticker" aria-label="Hide skills ticker" title="Hide skills ticker">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
   </button>
-  </div>
   <!-- Two-layer click target (initSkillPopup()): a tag click opens this
        with a one-sentence blurb + the real outbound link, rather than
        navigating immediately. Empty/hidden until a tag is clicked. -->
@@ -1363,7 +1414,7 @@
   <div class="wrap">
     <h1>asuramaya<span class="accent">.</span> <span class="hero-name-tag">Hector Chavez</span></h1>
     <p class="name-line"><span class="role">AI &amp; systems engineer</span><span class="sep">·</span><span class="role">enterprise IT leader</span><span class="sep">·</span><span class="role">bilingual EN/ES</span></p>
-    <p class="meta" id="hero-stat"></p>
+    <p class="meta" id="hero-stat"><span id="hero-stat-push"></span><span id="hero-stat-pulse"></span></p>
     <!-- Static copy here is the no-JS fallback (and must stay word-for-word
          in sync with resume.html's #summary by hand until JS overwrites
          it) — renderHeroSummary() replaces this on load with .summary's
@@ -1510,7 +1561,13 @@
 
 <div class="live-app-modal" id="live-app-modal" hidden>
   <div class="live-app-modal-backdrop" id="live-app-modal-backdrop"></div>
-  <div class="live-app-modal-frame">
+  <!-- role="dialog"/aria-modal live on the FRAME (the whole visual window —
+       nav row, controls row, and body together), not just modal-body. Those
+       were previously only on modal-body, which put the actual interactive
+       controls (prev/next/label/fullscreen/close) outside the boundary a
+       screen reader treats as "the dialog" — the declared region didn't
+       match the real interactive surface. -->
+  <div class="live-app-modal-frame" role="dialog" aria-modal="true" aria-label="Live app viewer">
     <div class="live-app-modal-nav">
       <button type="button" class="live-app-modal-btn" id="live-app-modal-prev" aria-label="Previous app">&larr;</button>
       <a class="live-app-modal-label" id="live-app-modal-label" href="#" target="_blank" rel="noopener"></a>
@@ -1525,7 +1582,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
-    <div class="live-app-modal-body" id="live-app-modal-body" role="dialog" aria-modal="true" aria-label="Expanded live app"></div>
+    <div class="live-app-modal-body" id="live-app-modal-body"></div>
   </div>
 </div>
 
@@ -1704,11 +1761,50 @@
   // "last push Xh ago" — a real, already-computed number surfaced where a
   // visitor actually sees it first. The repo count used to ride along here
   // too ("N shipping projects") but read as padding, not information.
+  // Own span (#hero-stat-push), not the shared #hero-stat container —
+  // the live-visitor pulse (renderPulse() below) owns the other span in
+  // the same flex row, and the two update on completely independent
+  // schedules (GitHub fetch vs. a 20s heartbeat); sharing one innerHTML
+  // between them would let whichever renders second wipe out the first.
   function renderHeroStat(repos, items) {
-    var el = document.getElementById('hero-stat');
+    var el = document.getElementById('hero-stat-push');
     if (!el) return;
     var real = (items || []).filter(function(it) { return !isNoise(it.message); });
     el.innerHTML = real.length ? '<span>last push ' + escape(relTime(real[0].date)) + '</span>' : '';
+  }
+
+  // Live visitor pulse — the Mayasabha Durable Object was already tracking
+  // this (worker/index.js), just never wired to the front end after the
+  // original "N people here right now" line was pulled from Work for
+  // reading as redundant next to apps that are obviously already running.
+  // Sitting next to "last push" instead reframes it as one more real,
+  // live number rather than a standalone vanity counter. A per-tab id
+  // lives only in memory (not persisted) — the DO ages an entry out after
+  // 45s of missed heartbeats, so a closed tab just stops counting itself,
+  // nothing to explicitly release.
+  function renderPulse(souls) {
+    var el = document.getElementById('hero-stat-pulse');
+    if (!el) return;
+    el.innerHTML = souls ? '<span>' + souls + (souls === 1 ? ' person here now' : ' people here now') + '</span>' : '';
+  }
+
+  function initPulse() {
+    var el = document.getElementById('hero-stat-pulse');
+    if (!el) return;
+    var sessionId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+      : 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2);
+    function beat() {
+      fetch('/api/heartbeat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: sessionId })
+      })
+        .then(function(r) { return r.json(); })
+        .then(function(data) { renderPulse(data.souls); })
+        .catch(function() { /* API hiccup — leave whatever's already shown */ });
+    }
+    beat();
+    setInterval(beat, 20000);
   }
 
   // Build cards from repo data, then (re)initialise media + carousel against
@@ -2686,11 +2782,50 @@
     function nextApp() { go(idx + 1); }
     function prevApp() { go(idx - 1); }
 
+    // Everything outside the modal, inert while it's open — belt-and-
+    // suspenders with the Tab-trap below: inert (native, Chrome/Firefox/
+    // Safari all current) pulls the header/main/footer out of the tab
+    // order AND the accessibility tree in one line, so even if the trap
+    // logic below ever has a gap, background content still can't be
+    // reached or announced while a modal claims to be the only thing open.
+    var bgRegions = [document.getElementById('site-header'), document.getElementById('top'), document.getElementById('site-footer')]
+      .filter(Boolean);
+    function setBackgroundInert(val) {
+      bgRegions.forEach(function(el) { el.inert = val; });
+    }
+
+    // Deliberately NOT including the embedded iframe here — it's a real,
+    // live, cross-origin app (hector-vector.com etc.), not something this
+    // trap can see or manage the inside of: this page's keydown listener
+    // simply never fires for keys pressed once focus is genuinely inside
+    // a cross-origin frame's own content (that's the browser enforcing
+    // origin isolation, not a bug to work around). Confirmed directly —
+    // treating the iframe as one more array slot and expecting Tab to
+    // cleanly hand off in and back out again silently broke down under
+    // real testing. So: this trap owns the 5 real controls (prev, label,
+    // next, fullscreen, close) and cycles reliably among just those.
+    // Tabbing forward from "close" still reaches the iframe next (that's
+    // native browser behavior for a focusable element that follows in DOM
+    // order, untouched by this code) and hands off to whatever's tabbable
+    // inside it, same as visiting that app directly in its own tab would.
+    // Tabbing past whatever's last INSIDE the iframe runs off the end of
+    // the document (nothing follows the modal in the DOM) rather than
+    // back into the page — safe, if not a perfect cycle. inert on the
+    // background above is what actually guarantees no escape into page
+    // content either way.
+    function getModalFocusable() {
+      return Array.prototype.filter.call(
+        modal.querySelectorAll('button, a[href], [tabindex]:not([tabindex="-1"])'),
+        function(el) { return el.offsetParent !== null; }
+      );
+    }
+
     function openModal(i) {
       go(i != null ? i : idx);
       lastFocus = document.activeElement;
       modal.hidden = false;
       document.body.style.overflow = 'hidden';
+      setBackgroundInert(true);
       // Next frame: let the browser paint the pre-transition state (scale 0.94,
       // opacity 0) before adding is-open, or the transition has nothing to
       // animate FROM and just snaps straight to open.
@@ -2702,6 +2837,7 @@
       if (document.fullscreenElement) return; // let Esc exit fullscreen first; a second Esc closes the modal
       modal.classList.remove('is-open');
       document.body.style.overflow = '';
+      setBackgroundInert(false);
       var done = false;
       function finish() {
         if (done) return;
@@ -2730,6 +2866,19 @@
     document.addEventListener('keydown', function(e) {
       if (!modal.classList.contains('is-open')) return;
       if (e.key === 'Escape') { closeModal(); return; }
+      // inert on the background (setBackgroundInert) keeps Tab from
+      // reaching page content behind the modal, but doesn't by itself
+      // make focus WRAP back around once it runs off either end of the
+      // modal's own focusables (the browser just has nowhere left to go).
+      // This closes that loop, first<->last.
+      if (e.key === 'Tab') {
+        var focusable = getModalFocusable();
+        if (!focusable.length) return;
+        var first = focusable[0], last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        return;
+      }
       if (LIVE_APPS.length < 2) return;
       if (e.key === 'ArrowRight') nextApp();
       else if (e.key === 'ArrowLeft') prevApp();
@@ -2852,7 +3001,7 @@
 
   function start() {
     load(); syncResume(); renderProjRail(); renderAllSkillsTicker();
-    initSkillsTicker(); initTickerToggle(); initSkillPopup(); initLiveApps(); initMayasabhaEgg();
+    initSkillsTicker(); initTickerToggle(); initSkillPopup(); initLiveApps(); initMayasabhaEgg(); initPulse();
     // Wheel-scroll parity for the two finite free-scroll rails — the
     // ticker (infinite, no real boundary) wires its own inside
     // initSkillsTicker(); Activity's discrete carousel wires

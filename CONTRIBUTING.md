@@ -121,18 +121,24 @@ All inside the inline `<script>` IIFE near the bottom:
 
 **If you change the cached data shape, bump `STORAGE_KEY`** (e.g. `-v7` → `-v8`) so visitors don't read an incompatible cache.
 
-## The live-visitor count (`worker/index.js`) — backend only, currently unused
+## The live-visitor count (`worker/index.js`)
 
 A small Durable Object (`MayasabhaPulse`) tracks how many tabs are currently
-open on the site — each open tab would POST `/api/heartbeat` with a random
+open on the site — each open tab POSTs `/api/heartbeat` with a random
 per-tab id every 20s; a tab that's gone quiet for 45s ages out. `GET /api/count`
 reads it without recording a beat. Same origin as the site (no CORS to
-manage), no cookies, no data beyond an ephemeral random id. The front-end call
-was removed from Work ("N people here right now" read as redundant next to
-apps that are obviously live and running) — the Worker binding and DO are
-left in place, dormant, rather than torn out; re-wire `initLiveApps()` (or a
-new caller) to `/api/heartbeat` if this comes back. If you ever move this off
-a single shared DO instance (`getByName('mayasabha')`), re-read the Durable
+manage), no cookies, no data beyond an ephemeral in-memory random id (never
+persisted, nothing to clean up when a tab closes — it just stops beating and
+ages out).
+
+Originally wired into Work as "N people here right now," which read as
+redundant next to apps that are obviously already live and running — pulled
+from there, but the Worker binding and DO were left in place rather than
+torn out. Now surfaced instead in the hero, in `#hero-stat-pulse` next to
+`#hero-stat-push`'s "last push" line (`initPulse()` in `public/index.html`,
+started from `start()`) — one more real, live number in a spot that isn't
+already saying the same thing another way. If you ever move this off a
+single shared DO instance (`getByName('mayasabha')`), re-read the Durable
 Objects skill first — the current shape is deliberate (one hall, one
 counter), not an oversight.
 

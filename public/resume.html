@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Hector Chavez — Resume · AI &amp; systems engineer</title>
-  <meta name="description" content="Hector Chavez: AI and systems engineer in Houston, TX. Three years directing IT for a $3B construction holding company, now pointed at a fleet of AI agents running in parallel." />
+  <meta name="description" content="Hector Chavez: AI and systems engineer. Three years directing IT for a $3B construction holding company, now orchestrating dozens of agents to build software for private clients and the open source community." />
   <meta name="robots" content="index, follow" />
   <style>
     /* Self-hosted, static (non-variable) Inter instances — NOT the Google
@@ -108,7 +108,12 @@
        should read the same way in both rows. */
     .sep { color: var(--rule); margin: 0 10px; }
 
-    section { margin-top: 22px; }
+    /* A full line's worth of breathing room above each section header on
+       screen — 22px read as clustered against the body text right above it
+       (line-height 1.5 at 15px is already ~22.5px, so that was barely a
+       gap at all). Print keeps its own tight 8px override below; the PDF
+       is already tuned to a 2-page budget and doesn't have room to give. */
+    section { margin-top: 40px; }
     h2 {
       font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em;
       color: var(--ink); padding-bottom: 5px; margin-bottom: 12px;
