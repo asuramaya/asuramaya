@@ -4,12 +4,33 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Hector Chavez — Resume · AI &amp; systems engineer</title>
-  <meta name="description" content="Hector Chavez: AI and systems engineer in Houston, TX. What I build alone is normally a whole team's output — three years directing IT for a $3B construction holding company, now pointed at a fleet of AI agents running in parallel." />
+  <meta name="description" content="Hector Chavez: AI and systems engineer in Houston, TX. Three years directing IT for a $3B construction holding company, now pointed at a fleet of AI agents running in parallel." />
   <meta name="robots" content="index, follow" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
+    /* Self-hosted, static (non-variable) Inter instances — NOT the Google
+       Fonts <link>, deliberately. Chrome's printToPDF/Skia backend embeds
+       Google's variable-font Inter as Type 3 (procedural) glyphs instead of
+       a real text font, which breaks ToUnicode mapping badly enough that an
+       ATS text extractor can mangle whole words. Confirmed by direct test:
+       swapping to these static local files makes the PDF embed proper CID
+       TrueType fonts instead. Keep these static, not variable, if this font
+       ever gets updated. */
+    @font-face {
+      font-family: 'Inter'; font-weight: 400; font-style: normal; font-display: swap;
+      src: url('assets/fonts/Inter-Regular.ttf') format('truetype');
+    }
+    @font-face {
+      font-family: 'Inter'; font-weight: 500; font-style: normal; font-display: swap;
+      src: url('assets/fonts/Inter-Medium.ttf') format('truetype');
+    }
+    @font-face {
+      font-family: 'Inter'; font-weight: 600; font-style: normal; font-display: swap;
+      src: url('assets/fonts/Inter-SemiBold.ttf') format('truetype');
+    }
+    @font-face {
+      font-family: 'Inter'; font-weight: 700; font-style: normal; font-display: swap;
+      src: url('assets/fonts/Inter-Bold.ttf') format('truetype');
+    }
     :root {
       --ink: #16161a;
       --ink-soft: #3a3a42;
@@ -51,6 +72,13 @@
       padding: 7px 15px; border-radius: 6px;
     }
     .bar .dl-btn:hover { background: var(--ink); color: #fff; }
+    /* DOCX is the secondary/fallback download — some older ATS installs
+       (Taleo specifically) parse it more reliably than any PDF, but the PDF
+       stays the default: it preserves visual fidelity for the human who
+       reads it after clearing screening, and it's already been hardened
+       against every PDF-specific parsing failure mode this site found. */
+    .bar .dl-btn-secondary { font: inherit; color: var(--ink-soft); font-size: 0.82rem; }
+    .bar .dl-btn-secondary:hover { color: var(--accent); text-decoration: underline; }
 
     /* The page itself */
     .sheet {
@@ -61,15 +89,24 @@
       border-radius: 2px;
     }
 
-    header.head { border-bottom: 2px solid var(--ink); padding-bottom: 16px; margin-bottom: 20px; }
+    /* Three plain rows: name, role tagline, contact links. No location —
+       "Houston, TX" already appears on all three Experience entries below,
+       repeating it here was pure redundancy. Each row gets its own clearly
+       distinct margin instead of the previous 6-8px huddle, so the block
+       reads as three deliberate lines, not one cramped paragraph. */
+    header.head { border-bottom: 2px solid var(--ink); padding-bottom: 18px; margin-bottom: 22px; }
     .name { font-size: 2rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; }
     .titles {
       font-size: 0.92rem; font-weight: 600; color: var(--accent);
-      margin-top: 6px; letter-spacing: 0.01em;
+      margin-top: 10px; letter-spacing: 0.02em;
     }
-    .pitch { font-size: 0.88rem; color: var(--ink-soft); margin-top: 5px; font-style: italic; }
-    .contact { font-size: 0.84rem; color: var(--ink-soft); margin-top: 10px; line-height: 1.7; }
-    .contact .sep { color: var(--rule); margin: 0 8px; }
+    .contact { font-size: 0.84rem; color: var(--ink-soft); margin-top: 9px; letter-spacing: 0.01em; }
+    /* Shared, not scoped to .contact — .titles' "·" separators get the same
+       breathing room now (see head-top comment above): before this, titles'
+       dots were just plain text with a single space, while contact's were
+       explicit .sep spans with real margin. Same separator, same page,
+       should read the same way in both rows. */
+    .sep { color: var(--rule); margin: 0 10px; }
 
     section { margin-top: 22px; }
     h2 {
@@ -97,9 +134,19 @@
     .job-role { display: block; margin-top: 2px; font-weight: 500; color: var(--ink-soft); }
     .job-when { font-size: 0.82rem; color: var(--ink-mute); white-space: nowrap; font-weight: 500; }
     .job-scope { font-size: 0.9rem; color: var(--ink-soft); margin: 4px 0 8px; }
-    ul.bullets { list-style: none; display: grid; gap: 5px; }
-    ul.bullets li { position: relative; padding-left: 16px; font-size: 0.9rem; color: var(--ink-soft); line-height: 1.5; }
-    ul.bullets li::before { content: "▪"; position: absolute; left: 0; color: var(--accent); font-size: 0.7rem; top: 2px; }
+    /* Native list markers (list-style + ::marker), not an absolutely-
+       positioned ::before pseudo-element — confirmed by testing four
+       independent PDF text extractors (poppler, pdfminer.six, PyMuPDF,
+       pypdf) directly: an absolute-positioned ::before bullet is a separate
+       painted text run from its sentence, and at least one real
+       extraction backend (pdfminer.six) batched ALL of a job's bullet
+       markers together, fully detached from every sentence — "•••••Owned
+       identity...". A native <li> marker isn't part of the text flow the
+       same way; every engine tested reads the sentence text cleanly right
+       after the previous line, no detached markers. */
+    ul.bullets { list-style: disc; padding-left: 1.1em; display: grid; gap: 5px; }
+    ul.bullets li { font-size: 0.9rem; color: var(--ink-soft); line-height: 1.5; }
+    ul.bullets li::marker { color: var(--accent); font-size: 0.7rem; }
     ul.bullets li strong { color: var(--ink); font-weight: 600; }
 
 
@@ -107,7 +154,7 @@
     @media (max-width: 600px) {
       .bar { flex-wrap: wrap; padding: 12px 18px 0; gap: 12px; }
       .bar a.back { order: -1; width: 100%; }
-      .bar-actions { width: 100%; justify-content: flex-end; }
+      .bar-actions { width: 100%; justify-content: flex-end; flex-wrap: wrap; row-gap: 8px; }
       .sheet { padding: 32px 24px; margin-bottom: 32px; }
       .name { font-size: 1.7rem; }
       /* Was white-space:normal alone — let .job-head wrap as a flex row
@@ -121,22 +168,35 @@
       .job-when { white-space: normal; }
     }
 
-    /* Print: clean, ATS-safe, white paper */
+    /* Print: clean, ATS-safe, white paper. Sized to hold at 2 pages —
+       every knob here (margins, font-size, spacing) is tuned against that
+       budget, not just "smaller is nicer"; if content grows again, tighten
+       these before letting a 3rd page happen. */
     @media print {
-      @page { margin: 0.4in 0.6in; }
-      body { background: #fff; font-size: 10pt; }
+      @page { margin: 0.35in 0.55in; }
+      body { background: #fff; font-size: 9.5pt; }
       .bar { display: none !important; }
       .sheet { max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }
       a { color: var(--ink); text-decoration: none; }
-      .titles, .skill-row .k, ul.bullets li::before { color: #000; }
-      h2 { break-after: avoid; }
+      .titles, .skill-row .k, ul.bullets li::marker { color: #000; }
+      /* letter-spacing survives into the PDF's text layer as real inter-glyph
+         gaps, not just a visual effect — confirmed directly: an ATS-style
+         text extraction on the tracked-out h2 headers returns "S U M M A R Y"
+         with a space forced between every letter, independent of font
+         embedding. Screen keeps the tracked-out caps look; print flattens it
+         so "SUMMARY"/"EXPERIENCE" extract as single matchable words. */
+      h2 { break-after: avoid; margin-bottom: 8px; padding-bottom: 4px; letter-spacing: normal; }
       .job-head, .job-scope { break-after: avoid; }
-      .job { break-inside: avoid; }
+      .job { break-inside: avoid; margin-bottom: 10px; }
+      .job-scope { margin: 3px 0 6px; }
+      .summary { line-height: 1.45; }
+      ul.bullets { gap: 3px; }
+      ul.bullets li { line-height: 1.4; }
       /* A bullet's own text shouldn't split across a page boundary — an
          orphaned last line with no marker above it (nothing tying it back
          to its <li>) read as a stray fragment, not a continuation. */
       ul.bullets li { break-inside: avoid; }
-      section { margin-top: 10px; }
+      section { margin-top: 8px; }
     }
   </style>
 </head>
@@ -147,16 +207,16 @@
     <div class="bar-actions">
       <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
       <a class="dl-btn" href="resume.pdf" download="hector-chavez-resume.pdf">Download PDF ↓</a>
+      <a class="dl-btn-secondary" href="resume.docx" download="hector-chavez-resume.docx" title="Some older ATS installs parse this more reliably than any PDF">.docx ↓</a>
     </div>
   </div>
 
   <main class="sheet">
     <header class="head">
       <div class="name">Hector Chavez</div>
-      <div class="titles">AI &amp; Systems Engineer · Infrastructure Automation · Enterprise IT Leadership</div>
+      <div class="titles">AI &amp; Systems Engineer <span class="sep">·</span> Infrastructure Automation <span class="sep">·</span> Enterprise IT Leadership</div>
       <div class="contact">
-        Houston, TX <span class="sep">·</span> 281-906-2190 <span class="sep">·</span>
-        <a href="mailto:hector@asuramaya.com">hector@asuramaya.com</a><br />
+        <a href="mailto:hector@asuramaya.com">hector@asuramaya.com</a> <span class="sep">·</span>
         <a href="https://github.com/asuramaya">github.com/asuramaya</a> <span class="sep">·</span>
         <a href="https://www.linkedin.com/in/hector-chavez-291765237">linkedin.com/in/hector-chavez-291765237</a>
       </div>
@@ -171,10 +231,11 @@
       <h2>Summary</h2>
       <div class="summary" id="summary">
         <p>
-          What I build alone is normally a whole team's output. Three years running vendors,
-          contractors, and direct reports as IT Lead for a <strong>$3 billion</strong> construction
-          holding company taught me how to direct a team. Now I point that same instinct at a fleet
-          of 20 AI agents running in parallel.
+          Three years running vendors, contractors, and direct reports as IT Lead for a
+          <strong>$3 billion</strong> construction holding company taught me how to direct a team
+          and build/manage information systems at scale. I apply that same discipline to AI-native
+          engineering, orchestrating dozens of agents to build software for private clients and the
+          open source community.
         </p>
       </div>
     </section>
@@ -183,23 +244,20 @@
       <h2>Skills</h2>
       <div class="skills">
         <div class="skill-row"><span class="k">AI &amp; ML:</span>
-          <span class="v">Real-time multi-model inference (ASR, speaker diarization, audio/vision
-          classification) under tight GPU budgets, multi-agent LLM orchestration, MCP (Model Context
-          Protocol) server development, LLM tool integration (Claude / Codex)</span></div>
+          <span class="v">ASR, computer vision, embedding-based semantic search, multi-agent LLM
+          orchestration, MCP (Model Context Protocol) server development, model interpretability
+          &amp; adversarial ML</span></div>
         <div class="skill-row"><span class="k">Systems &amp; Infra:</span>
           <span class="v">Linux, systemd, eBPF, Docker, Cloudflare Workers, Cloudflare R2</span></div>
         <div class="skill-row"><span class="k">Languages &amp; Frameworks:</span>
-          <span class="v">Rust, TypeScript, Python, React, async services (Tokio / Axum), SVG</span></div>
-        <div class="skill-row"><span class="k">Identity &amp; Security:</span>
+          <span class="v">Rust, TypeScript, JavaScript, Python, FastAPI, GJS (GNOME Shell), SVG</span></div>
+        <div class="skill-row"><span class="k">Enterprise Identity, Security &amp; Endpoints:</span>
           <span class="v">Microsoft Entra ID, Active Directory, Intune (MDM), Microsoft Purview, Microsoft
-          Defender, Cisco DUO (MFA / SSO), Abnormal Security (email security), Netskope SD-WAN</span></div>
-        <div class="skill-row"><span class="k">Infrastructure &amp; Endpoints:</span>
-          <span class="v">Windows, macOS, Microsoft 365 administration, Cisco Meraki, Veeam
-          (backup / DR), Citrix, Parallels</span></div>
-        <div class="skill-row"><span class="k">Automation &amp; DevOps:</span>
-          <span class="v">PowerShell, Bash, PostgreSQL, GitHub Actions (CI/CD)</span></div>
-        <div class="skill-row"><span class="k">Collaboration &amp; Service Desk:</span>
-          <span class="v">Mitel, RingCentral, Zendesk</span></div>
+          Defender, Cisco DUO (MFA / SSO), Abnormal Security (email security), Netskope
+          <span style="white-space: nowrap;">SD-WAN</span>, Windows,
+          macOS, Microsoft 365, Cisco Meraki, Veeam (backup / DR), Citrix, Parallels</span></div>
+        <div class="skill-row"><span class="k">Automation, Operations &amp; Support:</span>
+          <span class="v">PowerShell, Bash, PostgreSQL, GitHub Actions (CI/CD), Mitel, RingCentral, Zendesk</span></div>
       </div>
     </section>
 
@@ -209,7 +267,7 @@
       <div class="job">
         <div class="job-head">
           <div class="job-co"><a href="https://stewarthg.com" target="_blank" rel="noopener">Stewart Holdings Group</a></div>
-          <div class="job-when">Houston, TX · 2023 – 2026</div>
+          <div class="job-when">Houston, TX · 2023 - 2026</div>
         </div>
         <div class="job-role">IT Lead</div>
         <p class="job-scope">
@@ -224,7 +282,7 @@
           <li>Migrated legacy infrastructure to modern cloud identity and security on <strong>Microsoft Entra,
             Intune, and Defender</strong>, landing each rollout in three to six months.</li>
           <li>Built a PowerShell and Python automation suite that ran user and data lifecycle management
-            end-to-end and auto-triaged most of a <strong>~20-ticket/day</strong> queue across a
+            <span style="white-space: nowrap;">end-to-end</span> and auto-triaged most of a <strong>~20-ticket/day</strong> queue across a
             multi-entity IT function.</li>
           <li>Wrote monitoring scripts to surface visibility gaps across the device fleet.</li>
           <li>Integrated data analytics into accounting and bidding workflows.</li>
@@ -234,7 +292,7 @@
       <div class="job">
         <div class="job-head">
           <div class="job-co"><a href="https://davidweekleyhomes.com" target="_blank" rel="noopener">David Weekley Homes</a></div>
-          <div class="job-when">Houston, TX · 2021 – 2023</div>
+          <div class="job-when">Houston, TX · 2021 - 2023</div>
         </div>
         <div class="job-role">IT Support</div>
         <p class="job-scope">
@@ -251,7 +309,7 @@
       <div class="job">
         <div class="job-head">
           <div class="job-co"><a href="https://publichealth.harriscountytx.gov" target="_blank" rel="noopener">Harris County Public Health</a></div>
-          <div class="job-when">Houston, TX · 2020 – 2021</div>
+          <div class="job-when">Houston, TX · 2020 - 2021</div>
         </div>
         <div class="job-role">Pandemic Operations Tech Support</div>
         <p class="job-scope">
@@ -270,25 +328,32 @@
       <p class="job-scope" style="margin-top:0;">Selected work. Full portfolio at
         <a href="https://github.com/asuramaya">github.com/asuramaya</a>.</p>
       <ul class="bullets">
-        <li><strong>mudra / sutra</strong> (Jul 2026): shared infrastructure for a family of Linux system
-          daemons. sutra is the runtime vendored byte-identical into each one; mudra signs and seals
-          releases across the family via SSH+FIDO2, without holding key material.</li>
-        <li><strong>monsterhouse</strong> (Jun 2026): real-time livestream clip generator, platform-agnostic by
-          design. One focal pipeline follows the hottest stream while cheap monitors watch the rest and
-          trigger focus swaps; eight ML models sharing one 8GB GPU, shipped as a small SaaS.</li>
-        <li><strong>rotten-apple</strong> (Jun 2026): Rust Xen hypervisor turning a bare-metal machine
-          into a hypervisor host, running macOS and Windows as first-class guests today. End goal:
-          meshing multiple physical machines under one Xen control plane, in one open toolkit.</li>
-        <li><strong>handlingtheloop</strong> (Jun 2026): serverless browser DJ app mixing public YouTube
-          tracks, rekordbox/DDJ-FLX style. Reverse-engineered a DJ controller's undocumented MIDI protocol,
-          then tracked down and fixed a hosting-provider IP block that was silently dropping the app's own
-          YouTube fetches.</li>
-        <li><strong>osiris</strong> (May 2026): keyless, provenance-first entity-graph engine, an
+        <li><strong>osiris</strong>: keyless, provenance-first entity-graph engine, an
           event-sourced Postgres ledger where every fact records how it was obtained. Two faces:
           cross-project memory for a fleet of 20+ AI coding sessions, and OSINT entity intelligence pulling
           from anything on the public record.</li>
-        <li><strong>hector-vector</strong> (May 2026): a free, browser-based SVG editor at
+        <li><strong>rotten-apple</strong>: Rust Xen hypervisor turning a bare-metal machine
+          into a hypervisor host, running macOS and Windows as first-class guests today. End goal:
+          meshing multiple physical machines under one Xen control plane, in one open toolkit.</li>
+        <li><strong>heinrich / chronohorn / decepticons</strong>: an ML/AI research line. heinrich is a
+          model-forensics instrument measuring what an LLM actually computes, built for safety research
+          and backdoor-trigger discovery; chronohorn is the research platform underneath it, handling
+          experiment tracking and multi-GPU orchestration; decepticons is the PyPI-published kernel of
+          sequence-model primitives that grew out of both.</li>
+        <li><strong>monsterhouse</strong>: real-time livestream clip generator, platform-agnostic by
+          design. One focal pipeline follows the hottest stream while cheap monitors watch the rest and
+          trigger focus swaps; eight ML models sharing one 8GB GPU, shipped as a small SaaS.</li>
+        <li><strong>handlingtheloop</strong>: serverless browser DJ app mixing public YouTube
+          tracks, rekordbox/DDJ-FLX style. Reverse-engineered a DJ controller's undocumented MIDI protocol,
+          then tracked down and fixed a hosting-provider IP block that was silently dropping the app's own
+          YouTube fetches.</li>
+        <li><strong>hector-vector</strong>: a free, browser-based SVG editor at
           hector-vector.com; the desktop app adds an AI raster-to-vector pipeline and offline fonts.</li>
+        <li><strong>mudra / sutra</strong>: shared infrastructure for a family of Linux system
+          daemons. sutra is the runtime vendored byte-identical into each one; mudra signs and seals
+          releases across the family via SSH+FIDO2, without holding key material.</li>
+        <li><strong>kast</strong>: glues Linux's fragmented AirPlay/Miracast/Chromecast stack behind
+          one Quick Settings tile, with FIDO2-hardware-signed releases.</li>
       </ul>
     </section>
 

@@ -4,15 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>asuramaya — Hector Chavez · AI &amp; systems engineer</title>
-  <meta name="description" content="Hector Chavez (asuramaya): AI and systems engineer in Houston. What I build alone is normally a whole team's output — three years directing IT for a $3B construction holding company, now pointed at a fleet of AI agents running in parallel." />
+  <meta name="description" content="Hector Chavez (asuramaya): AI and systems engineer in Houston. Three years directing IT for a $3B construction holding company, now pointed at a fleet of AI agents running in parallel." />
   <meta property="og:title" content="asuramaya — Hector Chavez · AI &amp; systems engineer" />
-  <meta property="og:description" content="AI and systems engineer in Houston: real, running software embedded live in the page, not screenshots — backed by three years directing enterprise IT for a $3B construction holding company." />
+  <meta property="og:description" content="AI and systems engineer in Houston. Three years directing enterprise IT for a $3B construction holding company, now pointed at a fleet of AI agents running in parallel." />
   <meta property="og:url" content="https://asuramaya.com/" />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://asuramaya.com/assets/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="asuramaya. — Hector Chavez. Real, running software embedded live in the page, not screenshots." />
+  <meta property="og:image:alt" content="asuramaya. — Hector Chavez, AI and systems engineer." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://asuramaya.com/assets/og-image.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -90,7 +90,10 @@
     .brand { font-family: var(--mono); font-size: 1rem; font-weight: 700; color: var(--fg); letter-spacing: 0.02em; }
     .brand .dot { color: var(--accent); }
     .brand-tag { font-family: var(--mono); font-size: 0.78rem; color: var(--fg-mute); letter-spacing: 0.02em; white-space: nowrap; }
-    @media (max-width: 560px) { .brand-tag { display: none; } }
+    /* Matches the footer's own show breakpoint (760px, see footer rules
+       below) — the footer carries the name once it's on screen, so the
+       header drops it there instead of showing it twice. */
+    @media (max-width: 760px) { .brand-tag { display: none; } }
     .topbar nav { display: flex; gap: 26px; align-items: center; }
     .topbar nav a { color: var(--fg-dim); font-size: 0.86rem; }
     .topbar nav a:hover { color: var(--accent); text-decoration: none; }
@@ -104,12 +107,22 @@
     @keyframes pulse { 50% { opacity: 0.4; } }
     .hero h1 { font-size: clamp(2.4rem, 6.5vw, 4.6rem); line-height: 1.05; margin-bottom: 0.3em; color: var(--fg); }
     .hero h1 .accent { color: var(--accent); }
+    /* Mirrors the header's own brand + brand-tag pairing (line ~92) — same
+       mono/muted/nowrap tag styling, just set beside the hero's larger
+       wordmark instead of the topbar's. Scales with viewport (unlike the
+       header's fixed 0.78rem) so it holds the same visual weight next to
+       the wordmark at every size — a fixed size read as a stray afterthought
+       once the h1 grew past ~mobile scale. */
+    .hero h1 .hero-name-tag {
+      display: inline-block; vertical-align: middle; margin-left: 0.25em;
+      font-family: var(--mono); font-size: clamp(1.15rem, 2.8vw, 1.85rem); font-weight: 400;
+      color: var(--fg-mute); letter-spacing: 0.02em; white-space: nowrap;
+    }
     .hero .name-line {
       font-family: var(--mono); font-size: clamp(0.92rem, 1.6vw, 1.05rem);
       color: var(--fg-dim); margin-bottom: 1.4em; letter-spacing: 0.02em;
     }
-    .hero .name-line strong { color: var(--fg); font-weight: 600; }
-    .hero .name-line strong, .hero .name-line .role { white-space: nowrap; }
+    .hero .name-line .role { white-space: nowrap; }
     .hero .name-line .sep { color: var(--line-2); margin: 0 10px; }
     /* On phones, stack the credential line so the · separators don't dangle mid-wrap */
     @media (max-width: 600px) {
@@ -628,7 +641,6 @@
     .work-launch:hover .work-launch-label { color: var(--accent); }
     .work-launch-icon { width: 20px; height: 20px; color: var(--fg-mute); transition: color 0.2s; }
     .work-launch:hover .work-launch-icon { color: var(--accent); }
-    .work-launch-sub { font-size: 0.92rem; color: var(--fg-mute); }
 
     /* Immersive modal: a scale+fade morph out of the small embed, not a hard-cut
        lightbox. Backdrop blur dims the page instead of replacing it. The frame
@@ -925,6 +937,20 @@
        .tags-set wraps each "copy" of the (deduplicated) tag list as a
        transparent (display:contents) group; .tags-set-dup is the second
        copy that makes the loop seamless. */
+    /* Holds the ticker plus its collapse toggle: the toggle sits absolute
+       within this so it stays put at a fixed spot regardless of the
+       ticker's own horizontal scroll position or collapsed height. */
+    .ticker-wrap { position: relative; }
+    /* Short fade so a tag scrolling under the toggle button reads as
+       trailing off, not getting chopped in half — hidden once collapsed
+       since there's nothing left to fade. */
+    .ticker-wrap::after {
+      content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 36px;
+      background: linear-gradient(to right, transparent, var(--bg) 75%);
+      pointer-events: none; z-index: 2;
+      transition: opacity 0.25s ease;
+    }
+    .ticker-wrap.is-collapsed::after { opacity: 0; }
     .all-skills-ticker {
       /* overflow-x:auto (not hidden + a transform animation): makes this a
          REAL native scroll container, so touch swipe just works — the
@@ -933,6 +959,7 @@
          of animating a transform; see its own comment for why. Scrollbar
          hidden — this scrolls itself, a visible thumb would be noise. */
       overflow-x: auto;
+      overflow-y: hidden;
       scrollbar-width: none;
       width: 100vw;
       margin-left: calc(50% - 50vw);
@@ -942,9 +969,32 @@
       background: var(--bg); /* was --bg-2 (the card-well shade) — operator
         wants this blending into the page, not reading as a distinct box. */
       cursor: grab;
+      max-height: 46px;
+      transition: max-height 0.28s ease, padding 0.28s ease, opacity 0.2s ease;
+    }
+    /* Collapsed: driven by initTickerToggle(), open by default on every
+       load (no persistence — a visitor always sees it first, the toggle is
+       just a per-visit "get it out of my way"). */
+    .all-skills-ticker.is-collapsed {
+      max-height: 0; padding-top: 0; padding-bottom: 0; opacity: 0;
     }
     .all-skills-ticker::-webkit-scrollbar { display: none; }
     .all-skills-ticker.is-dragging { cursor: grabbing; user-select: none; }
+    .ticker-toggle {
+      position: absolute; top: 3px; right: 6px; z-index: 3;
+      display: flex; align-items: center; justify-content: center;
+      width: 22px; height: 22px; padding: 0;
+      background: var(--bg); border: 1px solid transparent; border-radius: 5px;
+      color: var(--fg-mute); cursor: pointer; opacity: 0.65;
+      transition: opacity 0.2s, color 0.2s, border-color 0.2s;
+    }
+    .ticker-toggle:hover, .ticker-toggle:focus-visible {
+      opacity: 1; color: var(--accent); border-color: var(--line-2);
+    }
+    .ticker-toggle svg { width: 13px; height: 13px; transition: transform 0.25s ease; }
+    /* Chevron points UP while open (an affordance to collapse it), flips to
+       point DOWN once collapsed (an affordance to bring it back). */
+    .ticker-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
     .skills-tags-track { display: flex; flex-wrap: nowrap; white-space: nowrap; gap: 8px; width: max-content; }
     .tags-set { display: contents; }
     /* Underlined at rest, not just on hover/focus: the chip border alone
@@ -1290,11 +1340,16 @@
        (Stewart Holdings' 24 plus David Weekley's one non-overlapping
        Zendesk = 25); renderAllSkillsTicker() regenerates it live from the
        same JOB_SKILLS object so the two can't drift. -->
+  <div class="ticker-wrap" id="ticker-wrap">
   <div id="all-skills-ticker" class="all-skills-ticker">
     <div class="skills-tags-track">
       <span class="tags-set"><a href="https://www.microsoft.com/en-us/security/business/identity-access/microsoft-entra-id" target="_blank" rel="noopener">Microsoft Entra ID</a><a href="https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/virtual-dc/active-directory-domain-services-overview" target="_blank" rel="noopener">Active Directory</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-intune" target="_blank" rel="noopener">Intune (MDM)</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-purview" target="_blank" rel="noopener">Microsoft Purview</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-defender" target="_blank" rel="noopener">Microsoft Defender</a><a href="https://duo.com" target="_blank" rel="noopener">Cisco DUO</a><a href="https://abnormalsecurity.com" target="_blank" rel="noopener">Abnormal Security</a><a href="https://www.netskope.com" target="_blank" rel="noopener">Netskope SD-WAN</a><a href="https://www.microsoft.com/windows" target="_blank" rel="noopener">Windows</a><a href="https://www.apple.com/macos/" target="_blank" rel="noopener">macOS</a><a href="https://en.wikipedia.org/wiki/Linux" target="_blank" rel="noopener">Linux</a><a href="https://www.microsoft.com/microsoft-365" target="_blank" rel="noopener">Microsoft 365</a><a href="https://meraki.cisco.com" target="_blank" rel="noopener">Cisco Meraki</a><a href="https://www.veeam.com" target="_blank" rel="noopener">Veeam</a><a href="https://www.citrix.com" target="_blank" rel="noopener">Citrix</a><a href="https://www.parallels.com" target="_blank" rel="noopener">Parallels</a><a href="https://learn.microsoft.com/powershell/" target="_blank" rel="noopener">PowerShell</a><a href="https://www.python.org" target="_blank" rel="noopener">Python</a><a href="https://www.gnu.org/software/bash/" target="_blank" rel="noopener">Bash</a><a href="https://www.postgresql.org" target="_blank" rel="noopener">PostgreSQL</a><a href="https://www.docker.com" target="_blank" rel="noopener">Docker</a><a href="https://github.com/features/actions" target="_blank" rel="noopener">GitHub Actions (CI/CD)</a><a href="https://www.mitel.com" target="_blank" rel="noopener">Mitel</a><a href="https://www.ringcentral.com" target="_blank" rel="noopener">RingCentral</a><a href="https://www.zendesk.com" target="_blank" rel="noopener">Zendesk</a></span>
       <span class="tags-set tags-set-dup" aria-hidden="true"><a href="https://www.microsoft.com/en-us/security/business/identity-access/microsoft-entra-id" target="_blank" rel="noopener" tabindex="-1">Microsoft Entra ID</a><a href="https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/get-started/virtual-dc/active-directory-domain-services-overview" target="_blank" rel="noopener" tabindex="-1">Active Directory</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-intune" target="_blank" rel="noopener" tabindex="-1">Intune (MDM)</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-purview" target="_blank" rel="noopener" tabindex="-1">Microsoft Purview</a><a href="https://www.microsoft.com/en-us/security/business/microsoft-defender" target="_blank" rel="noopener" tabindex="-1">Microsoft Defender</a><a href="https://duo.com" target="_blank" rel="noopener" tabindex="-1">Cisco DUO</a><a href="https://abnormalsecurity.com" target="_blank" rel="noopener" tabindex="-1">Abnormal Security</a><a href="https://www.netskope.com" target="_blank" rel="noopener" tabindex="-1">Netskope SD-WAN</a><a href="https://www.microsoft.com/windows" target="_blank" rel="noopener" tabindex="-1">Windows</a><a href="https://www.apple.com/macos/" target="_blank" rel="noopener" tabindex="-1">macOS</a><a href="https://en.wikipedia.org/wiki/Linux" target="_blank" rel="noopener" tabindex="-1">Linux</a><a href="https://www.microsoft.com/microsoft-365" target="_blank" rel="noopener" tabindex="-1">Microsoft 365</a><a href="https://meraki.cisco.com" target="_blank" rel="noopener" tabindex="-1">Cisco Meraki</a><a href="https://www.veeam.com" target="_blank" rel="noopener" tabindex="-1">Veeam</a><a href="https://www.citrix.com" target="_blank" rel="noopener" tabindex="-1">Citrix</a><a href="https://www.parallels.com" target="_blank" rel="noopener" tabindex="-1">Parallels</a><a href="https://learn.microsoft.com/powershell/" target="_blank" rel="noopener" tabindex="-1">PowerShell</a><a href="https://www.python.org" target="_blank" rel="noopener" tabindex="-1">Python</a><a href="https://www.gnu.org/software/bash/" target="_blank" rel="noopener" tabindex="-1">Bash</a><a href="https://www.postgresql.org" target="_blank" rel="noopener" tabindex="-1">PostgreSQL</a><a href="https://www.docker.com" target="_blank" rel="noopener" tabindex="-1">Docker</a><a href="https://github.com/features/actions" target="_blank" rel="noopener" tabindex="-1">GitHub Actions (CI/CD)</a><a href="https://www.mitel.com" target="_blank" rel="noopener" tabindex="-1">Mitel</a><a href="https://www.ringcentral.com" target="_blank" rel="noopener" tabindex="-1">RingCentral</a><a href="https://www.zendesk.com" target="_blank" rel="noopener" tabindex="-1">Zendesk</a></span>
     </div>
+  </div>
+  <button type="button" class="ticker-toggle" id="ticker-toggle" aria-expanded="true" aria-controls="all-skills-ticker" aria-label="Hide skills ticker" title="Hide skills ticker">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+  </button>
   </div>
   <!-- Two-layer click target (initSkillPopup()): a tag click opens this
        with a one-sentence blurb + the real outbound link, rather than
@@ -1306,8 +1361,8 @@
 
 <section class="hero" style="border-top: none;">
   <div class="wrap">
-    <h1>asuramaya<span class="accent">.</span></h1>
-    <p class="name-line"><strong>Hector Chavez</strong><span class="sep">·</span><span class="role">AI &amp; systems engineer</span><span class="sep">·</span><span class="role">enterprise IT leader</span><span class="sep">·</span><span class="role">bilingual EN/ES</span></p>
+    <h1>asuramaya<span class="accent">.</span> <span class="hero-name-tag">Hector Chavez</span></h1>
+    <p class="name-line"><span class="role">AI &amp; systems engineer</span><span class="sep">·</span><span class="role">enterprise IT leader</span><span class="sep">·</span><span class="role">bilingual EN/ES</span></p>
     <p class="meta" id="hero-stat"></p>
     <!-- Static copy here is the no-JS fallback (and must stay word-for-word
          in sync with resume.html's #summary by hand until JS overwrites
@@ -1319,9 +1374,11 @@
          resume has no business saying "I like world cuisine." -->
     <div id="hero-summary">
       <p class="lede">
-        What I build alone is normally a whole team's output. Three years running vendors, contractors, and
-        direct reports as IT Lead for a <strong>$3 billion</strong> construction holding company taught me
-        how to direct a team. Now I point that same instinct at a fleet of 20 AI agents running in parallel.
+        Three years running vendors, contractors, and direct reports as IT Lead for a
+        <strong>$3 billion</strong> construction holding company taught me how to direct a team
+        and build/manage information systems at scale. I apply that same discipline to AI-native
+        engineering, orchestrating dozens of agents to build software for private clients and the
+        open source community.
       </p>
     </div>
     <p class="lede">
@@ -1434,7 +1491,6 @@
         <span class="work-launch-label">Live apps</span>
         <svg class="work-launch-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3H5a2 2 0 0 0-2 2v4M15 3h4a2 2 0 0 1 2 2v4M21 15v4a2 2 0 0 1-2 2h-4M3 15v4a2 2 0 0 0 2 2h4"/></svg>
       </span>
-      <span class="work-launch-sub">hector-vector, handlingtheloop, monsterhouse — real, running software, full screen</span>
     </button>
   </div>
 </section>
@@ -2341,6 +2397,28 @@
     }, true);
   }
 
+  // Lets a visitor tuck the skills ticker away — open by default on every
+  // load (no localStorage; it's a per-visit "get it out of my way", not a
+  // standing preference). aria-expanded is the single source of truth the
+  // CSS keys off (.is-collapsed + the chevron rotation), so state never
+  // drifts between the button, the ticker, and its fade.
+  function initTickerToggle() {
+    var wrap = document.getElementById('ticker-wrap');
+    var ticker = document.getElementById('all-skills-ticker');
+    var btn = document.getElementById('ticker-toggle');
+    if (!wrap || !ticker || !btn) return;
+    btn.addEventListener('click', function() {
+      var expanded = btn.getAttribute('aria-expanded') === 'true';
+      var next = !expanded;
+      btn.setAttribute('aria-expanded', String(next));
+      var label = next ? 'Hide skills ticker' : 'Show skills ticker';
+      btn.setAttribute('aria-label', label);
+      btn.title = label;
+      ticker.classList.toggle('is-collapsed', !next);
+      wrap.classList.toggle('is-collapsed', !next);
+    });
+  }
+
   // Hero's "story" paragraphs (#hero-summary) come from resume.html's own
   // #summary — resume.html is the source of truth for the narrative, this
   // page just taps into it, same as renderResumeXp() below does for the
@@ -2774,7 +2852,7 @@
 
   function start() {
     load(); syncResume(); renderProjRail(); renderAllSkillsTicker();
-    initSkillsTicker(); initSkillPopup(); initLiveApps(); initMayasabhaEgg();
+    initSkillsTicker(); initTickerToggle(); initSkillPopup(); initLiveApps(); initMayasabhaEgg();
     // Wheel-scroll parity for the two finite free-scroll rails — the
     // ticker (infinite, no real boundary) wires its own inside
     // initSkillsTicker(); Activity's discrete carousel wires

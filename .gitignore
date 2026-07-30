@@ -12,3 +12,11 @@ _resume_*.png
 
 # wrangler local build/dev cache
 .wrangler/
+
+# Maintainer-tool venv for scripts/render_resume_docx.py (python-docx isn't
+# an apt package pattern-match for this box the way websockets/bs4 were, and
+# installing it system-wide needs sudo this session didn't have — see the
+# script's own docstring)
+scripts/.venv/
+__pycache__/
+*.pyc

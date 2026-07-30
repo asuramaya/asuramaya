@@ -4,11 +4,40 @@ This single repo is **both**:
 - the **GitHub profile README** (`README.md`, renders on github.com/asuramaya), and
 - the source for **asuramaya.com** — a Cloudflare Worker (`worker/index.js`), not GitHub Pages. Static files live in `public/` (Workers Assets); the same Worker also carries a live-visitor-count API under `/api/*` (currently unused by the front-end — see below).
 
-No build step, no dependencies. Edit, then ship it yourself:
+No build step, no dependencies for the site itself. Edit, then ship it yourself:
 
 ```bash
-wrangler deploy
+scripts/deploy.sh
 ```
+
+That regenerates `public/resume.pdf` and `public/resume.docx` from the current
+`public/resume.html` and then runs `wrangler deploy`. Both are baked
+snapshots, not source — nothing keeps either in sync with `resume.html`
+automatically otherwise, and they *will* go stale the moment you edit the
+résumé copy without regenerating them. If `resume.html` didn't change, both
+render steps are harmless no-ops; bare `wrangler deploy` still works, it
+just won't touch either file.
+
+- `scripts/render_resume_pdf.py` — headless-Chrome print. Needs
+  Chrome/Chromium and the `websockets` Python package on your machine. This
+  is the **primary** download: it preserves exact visual fidelity, and its
+  font/text-layer has been specifically hardened and tested against real
+  ATS text extraction (see the script's own comments for why — Type 3 font
+  embedding, letter-spacing, bullet-marker detachment were all real bugs
+  found and fixed here).
+- `scripts/render_resume_docx.py` — parses `resume.html` with BeautifulSoup
+  and rebuilds it as a native DOCX via `python-docx`, using real Word
+  Heading/List Bullet styles. This is a **secondary** download: some older
+  ATS installs (Taleo specifically) parse DOCX more reliably than any PDF,
+  but it doesn't preserve the site's visual design the way the PDF does.
+  Needs a dedicated venv (`python-docx` isn't as clean an apt-package match
+  as `websockets`/`beautifulsoup4` were on this box):
+  ```bash
+  python3 -m venv --system-site-packages scripts/.venv
+  scripts/.venv/bin/pip install python-docx
+  ```
+  `scripts/deploy.sh` runs it automatically if that venv exists, and just
+  warns (not blocks) if it doesn't.
 
 That's the whole deploy — there's no CI push-to-deploy yet. GitHub Pages for this repo is deliberately **off** (it can't serve `public/`'s layout anyway); `git push` updates the source of truth but does **not** touch the live site.
 
@@ -122,4 +151,4 @@ node --check worker/index.js
 wrangler deploy --dry-run
 ```
 
-Then `wrangler deploy` and check the live site — there's no staging environment yet.
+Then `scripts/deploy.sh` and check the live site — there's no staging environment yet.
