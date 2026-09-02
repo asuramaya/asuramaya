@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>asuramaya — Hector Chavez · AI &amp; systems engineer</title>
-  <meta name="description" content="Hector Chavez (asuramaya): AI and systems engineer. Three years directing IT for a $3B construction holding company, now orchestrating dozens of agents to build software for private clients and the open source community." />
-  <meta property="og:title" content="asuramaya — Hector Chavez · AI &amp; systems engineer" />
-  <meta property="og:description" content="AI and systems engineer. Three years directing enterprise IT for a $3B construction holding company, now orchestrating dozens of agents to build software for private clients and the open source community." />
+  <title>asuramaya · Hector Chavez</title>
+  <meta name="description" content="Hector Chavez (asuramaya): business technology leader and systems engineer. Ran the entire IT and software function for a $3B construction holding company, and builds open source systems software by orchestrating dozens of coding agents." />
+  <meta property="og:title" content="asuramaya · Hector Chavez · business technology &amp; systems engineering" />
+  <meta property="og:description" content="Business technology leader and systems engineer. Ran the entire IT and software function for a $3B construction holding company, and builds open source systems software by orchestrating dozens of coding agents." />
   <meta property="og:url" content="https://asuramaya.com/" />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://asuramaya.com/assets/og-image.png" />
@@ -23,8 +23,8 @@
     "alternateName": "asuramaya",
     "url": "https://asuramaya.com/",
     "image": "https://asuramaya.com/assets/og-image.png",
-    "jobTitle": "AI & Systems Engineer",
-    "description": "AI and systems engineer. Three years directing enterprise IT for a $3B construction holding company, now orchestrating dozens of agents to build software for private clients and the open source community.",
+    "jobTitle": "Business Technology Leader & Systems Engineer",
+    "description": "Business technology leader and systems engineer. Ran the entire IT and software function for a $3B construction holding company, and builds open source systems software by orchestrating dozens of coding agents.",
     "sameAs": [
       "https://github.com/asuramaya",
       "https://www.linkedin.com/in/hector-chavez-291765237"
@@ -120,6 +120,18 @@
 
     /* Hero */
     .hero { padding: 84px 0 60px; }
+    /* The hero's actual content (h1 + .lede, capped at 60ch) is much
+       narrower than .wrap's own 1080px cap, and being left-aligned text it
+       hugged .wrap's left edge — fine on a laptop where .wrap is already
+       near its own content width, but on a wide monitor it read as the
+       whole hero shoved into the left third of the screen, with a large
+       dead zone on the right. fit-content shrinks .wrap-in-.hero down to
+       whatever its widest line actually needs (the h1 row, since clamp()
+       makes that vary by viewport) and centers THAT — text inside stays
+       left-aligned (a centered paragraph would look wrong here), only the
+       block as a whole recenters. No-op at narrow widths, where
+       fit-content already equals the available width. */
+    .hero .wrap { max-width: fit-content; margin: 0 auto; }
     @keyframes pulse { 50% { opacity: 0.4; } }
     .hero h1 { font-size: clamp(2.4rem, 6.5vw, 4.6rem); line-height: 1.05; margin-bottom: 0.3em; color: var(--fg); }
     .hero h1 .accent { color: var(--accent); }
@@ -214,8 +226,24 @@
       overflow: hidden;
       overflow: clip;
       border-radius: 16px;
-      padding: 8px 10px 24px;
-      margin: -8px -10px -24px;
+      /* Horizontal padding used to be 10px each side (net-zero via the
+         matching negative margin, same trick the vertical values still
+         use) — breathing room for a card's hover box-shadow/glow to not
+         get clipped right at the edge. Real bug: since cards sit flush
+         against each other in the track with no gap, that same 10px slack
+         is also 10px PAST the active card's own edge but still inside the
+         clip boundary, exactly where the next/previous card already
+         starts — a visible sliver of the neighbor's rounded corner peeking
+         in on both sides, on every carousel using this component
+         (confirmed on both Activity's and Experience's). Zeroed instead of
+         narrowed: the hover glow is a large blur (36px) that 10px was
+         already clipping most of anyway, so there was no width that both
+         fully framed the glow AND stayed clear of a flush neighbor. Mobile
+         already ran padding:0 here (see the media query below, now
+         redundant but left as-is) with no complaint, which is what made
+         this safe to extend to every width. */
+      padding: 8px 0 24px;
+      margin: -8px 0 -24px;
       transition: height 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
     }
     @media (prefers-reduced-motion: reduce) { .carousel-viewport { transition: none; } }
@@ -229,7 +257,7 @@
       user-select: none;
     }
     .carousel-track:active { cursor: grabbing; }
-    .carousel-track > .card { flex: 0 0 100%; min-width: 0; }
+    .carousel-track > .card, .carousel-track > .xp { flex: 0 0 100%; min-width: 0; }
 
     .carousel-controls {
       display: flex; align-items: center; justify-content: space-between;
@@ -254,20 +282,13 @@
     .carousel-arrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .carousel-arrow:disabled { opacity: 0.3; cursor: not-allowed; }
 
-    .carousel-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; align-items: center; }
-    .carousel-dots button {
-      width: 8px; height: 8px; border-radius: 50%;
-      background: var(--line-2); border: 0; padding: 0; cursor: pointer;
-      transition: background 0.2s, transform 0.2s, box-shadow 0.2s;
-    }
-    .carousel-dots button:hover { background: var(--fg-mute); }
-    .carousel-dots button[aria-current="true"] {
-      background: var(--accent);
-      transform: scale(1.25);
-      box-shadow: 0 0 10px rgba(244, 167, 67, 0.6);
-    }
-    .carousel-dots button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-
+    /* Dots were dropped entirely (not just hidden on mobile, where they
+       already were) — a dot-per-slide row never scaled to Activity's
+       growing, uncapped repo count (it wrapped and orphaned a dot onto its
+       own line), and with dots gone the counter now sits dead-center of
+       .carousel-controls' own space-between row (arrow, counter, arrow —
+       3 items split evenly) at every width, desktop included, instead of
+       just on mobile. One control surface, not two. */
     .carousel-counter { font-family: var(--mono); font-size: 0.78rem; color: var(--fg-mute); letter-spacing: 0.05em; min-width: 56px; text-align: center; }
     .carousel-counter .cur { color: var(--accent); font-weight: 600; }
 
@@ -275,26 +296,7 @@
       .carousel-arrow { width: 32px; height: 32px; }
       .carousel-counter { min-width: 44px; font-size: 0.74rem; }
       .carousel-controls { gap: 10px; }
-      /* Dot-per-repo doesn't scale to a growing, uncapped list on a narrow
-         screen — it wraps and orphans a dot onto its own line. The counter
-         + arrows already fully cover navigation, so just hide the dots. */
-      .carousel-dots { display: none; }
     }
-    /* The base rule's padding:10px/margin:-10px is a net-zero "bleed" —
-       breathing room for a card's own shadow/glow against the clip edge,
-       without widening the actual content column (padding and the
-       negative margin cancel out; see .carousel-viewport's own comment).
-       Real, but purely cosmetic below 720px, where there's no glow effect
-       worth the room — zeroing it here removes that whole negative-margin
-       calculation from the entire mobile range outright (one edge case
-       moved to zero, not two: this used to only zero below 600px, leaving
-       a 600–719px gap where the calculation still ran for no benefit —
-       one less place for a cross-browser rounding/interaction quirk in
-       that math to produce a stray sliver at the card's edge). */
-    @media (max-width: 719px) {
-      .carousel-viewport { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
-    }
-
     /* Hero card (sized larger inside the carousel) */
     .card {
       position: relative; isolation: isolate;
@@ -918,12 +920,17 @@
        (1.25fr/1fr), each column dripping vertically — with a real project
        history and a curated project rail, that column got tall enough to
        read as a wall, not a story. Both now stack as full-width sections
-       instead, each internally a horizontal-scrolling rail (see .xp-list
-       and .proj-rail-scroll below) — operator call, 2026-07-23. Also
-       dropped the "Experience"/"Skills" mini-labels and the "full resume"
-       link (same call) — same shape as #work's own padding-top cut once
-       its <h2> was dropped: 56px of section padding was breathing room
-       around a heading, and with the heading gone it's just dead weight. */
+       instead — operator call, 2026-07-23. Also dropped the
+       "Experience"/"Skills" mini-labels and the "full resume" link (same
+       call) — same shape as #work's own padding-top cut once its <h2> was
+       dropped: 56px of section padding was breathing room around a
+       heading, and with the heading gone it's just dead weight.
+       Skills stayed a horizontal-scrolling rail (.proj-rail-scroll,
+       below). Experience became a one-at-a-time carousel instead (see
+       #xp-carousel / .carousel-track#xp-list) — three job cards side by
+       side meant none of them ever got full attention, and a card with
+       five bullets (Stewart Holdings Group) read as cramped competing for
+       width against two much shorter ones. */
     #experience { padding: 24px 0; }
     .bg-grid { display: grid; gap: 28px; grid-template-columns: 1fr; }
     .bg-grid > * { min-width: 0; }   /* prevents mobile h-overflow */
@@ -1190,14 +1197,9 @@
     .proj-node details[open] summary::before { content: '–'; }
     .proj-node details p { padding: 2px 0 4px; color: var(--fg-dim); font-size: 0.82rem; line-height: 1.55; }
 
-    /* Experience list (Background) — rendered from resume.html */
-    .xp-list { display: grid; gap: 22px; }
-    /* Card treatment now permanent, not desktop-only: mobile jobs were
-       differentiated by whitespace alone, and stacked with the "Skills &
-       tools" toggle gone too, they read as one continuous block instead of
-       three distinct roles — operator flagged this on a real screenshot.
-       Desktop's own override below only adds what's actually
-       width-specific (the fixed flex-basis + scroll-snap). */
+    /* Experience list (Background) — rendered from resume.html, one
+       card at a time inside the shared carousel (.carousel-track#xp-list,
+       see the HTML below and initXpCarousel()). */
     .xp { border: 1px solid var(--line); border-radius: 10px; background: var(--bg-2); padding: 18px 20px; }
     /* Always column, not a length-sensitive space-between row: a long
        company name (Harris County Public Health) used to drop xp-when to
@@ -1220,42 +1222,16 @@
     .xp-bullets li::before { content: "▪"; position: absolute; left: 0; top: 3px; color: var(--accent); font-size: 0.7rem; }
     .xp-bullets li strong { color: var(--fg); font-weight: 600; }
 
-    /* Experience + Skills: horizontal rails on desktop. Below 760px both
-       stay exactly as they were (a normal vertical stack — a phone reads a
-       horizontal scroller worse than a vertical one, and there was no
-       "drip" complaint about mobile). Same full-bleed breakout formula
-       used elsewhere on the page (100vw + calc margins, 1800px effective
+    /* Skills: still a horizontal rail on desktop (Experience became a
+       carousel instead — see .carousel-track#xp-list above and
+       initXpCarousel() below). Below 760px it stays exactly as it was (a
+       normal vertical stack — a phone reads a horizontal scroller worse
+       than a vertical one). Same full-bleed breakout formula used
+       elsewhere on the page (100vw + calc margins, 1800px effective
        content cap), applied directly with no JS: this isn't active below
        760px at all, so the vw/scrollbar-gutter edge case that forces a JS
        fallback on some other full-bleed elements never comes up here. */
     @media (min-width: 760px) {
-      .xp-list {
-        display: flex;
-        /* safe center: centers the row when it fits (3 short cards used to
-           just clump at the left with dead space to their right) but falls
-           back to start-alignment the instant it overflows, so scrolling to
-           the FIRST card never becomes unreachable — plain `center` alone
-           can strand the start of overflowing flex content in some engines. */
-        justify-content: safe center;
-        gap: 20px;
-        overflow-x: auto;
-        overscroll-behavior-x: contain;
-        scroll-snap-type: x proximity;
-        scrollbar-width: thin;
-        scrollbar-color: var(--line-2) transparent;
-        width: 100vw;
-        margin-left: calc(50% - 50vw);
-        margin-right: calc(50% - 50vw);
-        padding: 4px max(24px, calc((100vw - 1800px) / 2)) 18px;
-        box-sizing: border-box;
-      }
-      .xp-list::-webkit-scrollbar { height: 6px; }
-      .xp-list::-webkit-scrollbar-thumb { background: var(--line-2); border-radius: 3px; }
-      .xp-list::-webkit-scrollbar-track { background: transparent; }
-      .xp-list .xp {
-        flex: 0 0 420px;
-        scroll-snap-align: start;
-      }
       /* .proj-rail-scroll is the clip/scroll viewport; #proj-rail sizes to
          its own content (width:max-content) inside it — see the HTML
          comment above #proj-rail for why the split matters: an absolutely
@@ -1377,7 +1353,7 @@
       <a href="#experience">Experience</a>
       <a href="#work">Work</a>
       <a href="#activity">Activity</a>
-      <a href="resume.html">Resume</a>
+      <a href="resume-it-leadership.html">Resume</a>
       <a class="cta" href="https://github.com/asuramaya">GitHub →</a>
     </nav>
   </div>
@@ -1413,23 +1389,24 @@
 <section class="hero" style="border-top: none;">
   <div class="wrap">
     <h1>asuramaya<span class="accent">.</span> <span class="hero-name-tag">Hector Chavez</span></h1>
-    <p class="name-line"><span class="role">AI &amp; systems engineer</span><span class="sep">·</span><span class="role">enterprise IT leader</span><span class="sep">·</span><span class="role">bilingual EN/ES</span></p>
+    <p class="name-line"><span class="role">business technology leader</span><span class="sep">·</span><span class="role">AI &amp; systems engineer</span></p>
     <p class="meta" id="hero-stat"><span id="hero-stat-push"></span><span id="hero-stat-pulse"></span></p>
     <!-- Static copy here is the no-JS fallback (and must stay word-for-word
-         in sync with resume.html's #summary by hand until JS overwrites
-         it) — renderHeroSummary() replaces this on load with .summary's
-         own paragraphs fetched live from resume.html, so resume.html is
-         the one place the story actually gets edited. Same pattern as
-         #xp-list below, fed by renderResumeXp(). The personal-taste line
-         after this div is site-only and intentionally NOT synced — a
-         resume has no business saying "I like world cuisine." -->
+         in sync with resume-it-leadership.html's #summary by hand until JS
+         overwrites it) — renderHeroSummary() replaces this on load with
+         .summary's own paragraphs fetched live from that file, which is the
+         one place the story actually gets edited. Same pattern as #xp-list
+         below, fed by renderResumeXp(). The personal-taste line after this
+         div is site-only and intentionally NOT synced — a resume has no
+         business saying "I like world cuisine." -->
     <div id="hero-summary">
       <p class="lede">
-        Three years running vendors, contractors, and direct reports as IT Lead for a
-        <strong>$3 billion</strong> construction holding company taught me how to direct a team
-        and build/manage information systems at scale. I apply that same discipline to AI-native
-        engineering, orchestrating dozens of agents to build software for private clients and the
-        open source community.
+        I ran the entire IT and software function for a <strong>$3 billion</strong> construction
+        holding company: seven subsidiaries, <strong>1,000+ endpoints</strong>, the full vendor
+        stack from MSP to ERP. Executives escalated to me. I wrote the requirements and the
+        integration code that connected our business systems. I built the security and
+        business-continuity program with an outside auditor and a managed detection partner.
+        I want the executive seat for technology to apply my experience at scale.
       </p>
     </div>
     <p class="lede">
@@ -1444,36 +1421,53 @@
   <div class="wrap">
     <div class="bg-grid">
       <div>
-        <!-- Rendered live from resume.html; the markup below is the no-JS fallback. -->
-        <div id="xp-list" class="xp-list" data-drag-scroll>
-          <div class="xp">
-            <div class="xp-head">
-              <span class="xp-co"><a href="https://stewarthg.com" target="_blank" rel="noopener">Stewart Holdings Group</a></span>
-              <span class="xp-when">Houston, TX · 2023 – 2026</span>
-            </div>
-            <div class="xp-role">IT Lead</div>
-            <p class="xp-scope">IT and infrastructure function for a construction holding company managing <strong>$3B+ in active real estate development</strong> across 7 operating subsidiaries and 3 offices.</p>
-            <ul class="xp-bullets">
-              <li>Owned <strong>identity, security, endpoint management, networking, and vendor relationships</strong> for all seven companies; primary technical liaison to executives.</li>
-              <li>Migrated legacy infrastructure to modern cloud identity and security on <strong>Microsoft Entra, Intune, and Defender</strong>.</li>
-              <li>Built PowerShell and Python automation for user provisioning, license management, and ticket triage.</li>
-            </ul>
+        <!-- Rendered live from resume-it-leadership.html; the markup below is the no-JS
+             fallback. One job at a time (see initXpCarousel()) — three
+             423px-wide cards side by side used to mean none of them got
+             full attention, and Stewart Holdings Group's five bullets
+             competed for width against two much shorter roles. Same
+             .carousel-viewport/.carousel-track shape as Activity's own
+             carousel (#work-carousel below), just with .xp cards instead
+             of .card, and no auto-advance — a job entry is meant to be
+             read, not timed. -->
+        <div class="carousel" id="xp-carousel" aria-roledescription="carousel" aria-label="Work experience">
+          <div class="carousel-controls">
+            <button type="button" class="carousel-arrow" id="xp-carousel-prev" aria-label="Previous role">&larr;</button>
+            <span class="carousel-counter" id="xp-carousel-counter"><span class="cur">1</span> / <span class="tot">3</span></span>
+            <button type="button" class="carousel-arrow" id="xp-carousel-next" aria-label="Next role">&rarr;</button>
           </div>
-          <div class="xp">
-            <div class="xp-head">
-              <span class="xp-co"><a href="https://davidweekleyhomes.com" target="_blank" rel="noopener">David Weekley Homes</a></span>
-              <span class="xp-when">Houston, TX · 2021 – 2023</span>
+          <div class="carousel-viewport">
+          <div class="carousel-track" id="xp-list">
+            <div class="xp">
+              <div class="xp-head">
+                <span class="xp-co"><a href="https://stewarthg.com" target="_blank" rel="noopener">Stewart Holdings Group</a></span>
+                <span class="xp-when">Houston, TX · 2023 – 2026</span>
+              </div>
+              <div class="xp-role">IT Lead</div>
+              <p class="xp-scope">IT and infrastructure function for a construction holding company managing <strong>$3B+ in active real estate development</strong> across 7 operating subsidiaries and 3 offices.</p>
+              <ul class="xp-bullets">
+                <li><strong>Owned the technology roadmap.</strong> Grew into the de facto head of technology for the group.</li>
+                <li><strong>Primary liaison to the vendor stack.</strong> Scoped the work, set delivery expectations, held each vendor accountable.</li>
+                <li><strong>Wrote the integrations between business systems</strong>, tying field budgeting and operations to accounting in the office.</li>
+              </ul>
             </div>
-            <div class="xp-role">IT Support</div>
-            <p class="xp-scope">Endpoint support and device configuration for a national homebuilder operating ~90 offices across roughly 20 U.S. states.</p>
+            <div class="xp">
+              <div class="xp-head">
+                <span class="xp-co"><a href="https://davidweekleyhomes.com" target="_blank" rel="noopener">David Weekley Homes</a></span>
+                <span class="xp-when">Houston, TX · 2021 – 2023</span>
+              </div>
+              <div class="xp-role">IT Support</div>
+              <p class="xp-scope">Endpoint support and device configuration for a national homebuilder operating ~90 offices across roughly 20 U.S. states.</p>
+            </div>
+            <div class="xp">
+              <div class="xp-head">
+                <span class="xp-co"><a href="https://publichealth.harriscountytx.gov" target="_blank" rel="noopener">Harris County Public Health</a></span>
+                <span class="xp-when">Houston, TX · 2020 – 2021</span>
+              </div>
+              <div class="xp-role">Pandemic Operations Tech Support</div>
+              <p class="xp-scope">Frontline technology support for COVID-19 vaccination sites operated by Harris County, the third-largest county in the U.S.</p>
+            </div>
           </div>
-          <div class="xp">
-            <div class="xp-head">
-              <span class="xp-co"><a href="https://publichealth.harriscountytx.gov" target="_blank" rel="noopener">Harris County Public Health</a></span>
-              <span class="xp-when">Houston, TX · 2020 – 2021</span>
-            </div>
-            <div class="xp-role">Pandemic Operations Tech Support</div>
-            <p class="xp-scope">Frontline technology support for COVID-19 vaccination sites operated by Harris County, the third-largest county in the U.S.</p>
           </div>
         </div>
       </div>
@@ -1511,8 +1505,7 @@
          at a new position. Above, they're a fixed target regardless. -->
     <div class="carousel-controls">
       <button type="button" class="carousel-arrow" id="carousel-prev" aria-label="Previous project">&larr;</button>
-      <div class="carousel-dots" id="carousel-dots" role="tablist" aria-label="Project slides"></div>
-      <span class="carousel-counter" id="carousel-counter" aria-hidden="true"><span class="cur">1</span> / <span class="tot">16</span></span>
+      <span class="carousel-counter" id="carousel-counter"><span class="cur">1</span> / <span class="tot">16</span></span>
       <button type="button" class="carousel-arrow" id="carousel-next" aria-label="Next project">&rarr;</button>
     </div>
     <div class="carousel-viewport">
@@ -1554,7 +1547,7 @@
       <div>
         <strong style="color: var(--fg);">Hector Chavez</strong>
       </div>
-      <a class="footer-resume-link" href="resume.html">Resume &rarr;</a>
+      <a class="footer-resume-link" href="resume-it-leadership.html">Resume &rarr;</a>
     </div>
   </div>
 </footer>
@@ -1992,17 +1985,23 @@
     });
   }
 
-  // ---------- Activity's project carousel (id="work-carousel", a naming
-  // leftover from before Work's own live-app section existed) ----------
+  // ---------- Generic one-at-a-time carousel, driving two instances:
+  // Activity's project carousel (id="work-carousel", a naming leftover
+  // from before Work's own live-app section existed) and Experience's
+  // job carousel (id="xp-carousel", see initXpCarousel() below). Was a
+  // single hardcoded function scoped to Activity's element IDs until
+  // Experience needed the identical one-card-at-a-time/arrows/counter/drag
+  // mechanic; opts parameterizes the element IDs and whether auto-advance
+  // runs at all, everything else (drag physics, keyboard nav, resize
+  // resync) is shared unchanged between both instances. ----------
 
-  function initCarousel() {
-    var track    = document.getElementById('work-track');
+  function initCarouselInstance(opts) {
+    var track    = document.getElementById(opts.trackId);
     var viewport = track && track.parentNode;
-    var prev     = document.getElementById('carousel-prev');
-    var next     = document.getElementById('carousel-next');
-    var dotsBox  = document.getElementById('carousel-dots');
-    var counter  = document.getElementById('carousel-counter');
-    if (!track || !prev || !next || !dotsBox) return;
+    var prev     = document.getElementById(opts.prevId);
+    var next     = document.getElementById(opts.nextId);
+    var counter  = opts.counterId ? document.getElementById(opts.counterId) : null;
+    if (!track || !prev || !next) return;
 
     var cards = track.children;
     var total = cards.length;
@@ -2018,15 +2017,6 @@
       viewport.style.height = (cards[idx].offsetHeight + pad) + 'px';
     }
 
-    // Build dot buttons
-    var dotsHtml = '';
-    for (var i = 0; i < total; i++) {
-      var label = (cards[i].getAttribute('data-repo') || ('Slide ' + (i + 1)));
-      dotsHtml += '<button type="button" role="tab" aria-label="Go to ' + escape(label) + '" data-i="' + i + '"></button>';
-    }
-    dotsBox.innerHTML = dotsHtml;
-    var dots = dotsBox.children;
-
     if (counter) {
       var totEl = counter.querySelector('.tot');
       if (totEl) totEl.textContent = total;
@@ -2034,42 +2024,45 @@
 
     var idx = 0;
     var autoTimer = null;
-    var AUTO_MS = 7000;
+    var autoEnabled = !!opts.autoAdvance;
+    var AUTO_MS = opts.autoMs || 7000;
 
     // Same bug the Work carousel had already found and fixed, back when it
     // was still a carousel (Work is a fullscreen modal now, see
     // initLiveApps()): translateX(N%) resolves against the TRACK's
-    // own used width, which .carousel-viewport's padding:10px/margin:-10px
-    // breathing-room trick makes NOT equal to a card's actual rendered
-    // width — go()'s percentage math and the drag handler's pixel math
-    // were measuring two different things, so the resting position never
-    // quite lined up card-edge-to-viewport-edge (neighbors bleeding in),
-    // and a new drag starting from that slightly-off resting position
-    // jumped before the finger even moved (felt like a swipe skipping a
-    // card / advancing twice). One real measurement, used everywhere.
+    // own used width, which .carousel-viewport's padding/margin
+    // breathing-room trick (vertical only now, see its own comment) makes
+    // NOT equal to a card's actual rendered width — go()'s percentage math
+    // and the drag handler's pixel math were measuring two different
+    // things, so the resting position never quite lined up
+    // card-edge-to-viewport-edge (neighbors bleeding in), and a new drag
+    // starting from that slightly-off resting position jumped before the
+    // finger even moved (felt like a swipe skipping a card / advancing
+    // twice). One real measurement, used everywhere.
     function stepWidth() {
       return (cards[0] && cards[0].getBoundingClientRect().width) || viewport.clientWidth || track.clientWidth || 1;
     }
 
-    function go(i, opts) {
+    function go(i, goOpts) {
       idx = ((i % total) + total) % total;
       track.style.transform = 'translateX(' + (-idx * stepWidth()) + 'px)';
       fitHeight();
-      for (var k = 0; k < dots.length; k++) {
-        if (k === idx) dots[k].setAttribute('aria-current', 'true');
-        else dots[k].removeAttribute('aria-current');
-      }
       if (counter) {
         var curEl = counter.querySelector('.cur');
         if (curEl) curEl.textContent = idx + 1;
       }
-      if (!(opts && opts.silent)) restartAuto();
+      if (!(goOpts && goOpts.silent)) restartAuto();
     }
 
     function nextSlide() { go(idx + 1); }
     function prevSlide() { go(idx - 1); }
 
+    // No-ops throughout when autoEnabled is false (Experience: a job entry
+    // is meant to be read, not timed off the page mid-bullet-list) — every
+    // call site below stays unconditional so the rest of the function
+    // doesn't need its own autoEnabled branches.
     function startAuto() {
+      if (!autoEnabled) return;
       stopAuto();
       autoTimer = setInterval(function() { go(idx + 1, { silent: true }); }, AUTO_MS);
     }
@@ -2077,6 +2070,7 @@
       if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
     }
     function restartAuto() {
+      if (!autoEnabled) return;
       if (autoTimer === null && !document.hidden) return;
       stopAuto();
       startAuto();
@@ -2084,10 +2078,6 @@
 
     next.addEventListener('click', nextSlide);
     prev.addEventListener('click', prevSlide);
-    dotsBox.addEventListener('click', function(e) {
-      var t = e.target;
-      if (t && t.tagName === 'BUTTON' && t.dataset.i) go(parseInt(t.dataset.i, 10));
-    });
 
     // Drag/swipe: Pointer Events unify mouse + touch + pen, so this is the
     // whole implementation. Adjacent cards need no extra markup — they're
@@ -2143,17 +2133,21 @@
       else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
     });
 
-    // Pause auto-advance on hover / focus
-    var carousel = document.getElementById('work-carousel');
-    if (carousel) {
-      carousel.addEventListener('mouseenter', stopAuto);
-      carousel.addEventListener('mouseleave', startAuto);
-      carousel.addEventListener('focusin', stopAuto);
-      carousel.addEventListener('focusout', startAuto);
+    // Pause auto-advance on hover / focus — only wired when this instance
+    // actually auto-advances; otherwise stopAuto/startAuto are already
+    // permanent no-ops and there's nothing for hover/focus to pause.
+    var carousel = opts.carouselId ? document.getElementById(opts.carouselId) : null;
+    if (autoEnabled) {
+      if (carousel) {
+        carousel.addEventListener('mouseenter', stopAuto);
+        carousel.addEventListener('mouseleave', startAuto);
+        carousel.addEventListener('focusin', stopAuto);
+        carousel.addEventListener('focusout', startAuto);
+      }
+      document.addEventListener('visibilitychange', function() {
+        if (document.hidden) stopAuto(); else startAuto();
+      });
     }
-    document.addEventListener('visibilitychange', function() {
-      if (document.hidden) stopAuto(); else startAuto();
-    });
 
     // No separate touchstart/touchend swipe handler: Pointer Events (above)
     // already cover touch — a real device confirmed a leftover legacy
@@ -2186,6 +2180,26 @@
     go(0, { silent: true });
     fitHeight();
     startAuto();
+  }
+
+  function initCarousel() {
+    initCarouselInstance({
+      trackId: 'work-track', prevId: 'carousel-prev', nextId: 'carousel-next',
+      counterId: 'carousel-counter', carouselId: 'work-carousel',
+      autoAdvance: true
+    });
+  }
+
+  // Experience's job carousel — cards come from resume.html via
+  // renderResumeXp(), not from GitHub's API like Activity's, so this is
+  // called from syncResume() once those cards are final (success or
+  // fallback path), not from here. See syncResume() below.
+  function initXpCarousel() {
+    initCarouselInstance({
+      trackId: 'xp-list', prevId: 'xp-carousel-prev', nextId: 'xp-carousel-next',
+      counterId: 'xp-carousel-counter', carouselId: 'xp-carousel',
+      autoAdvance: false
+    });
   }
 
   // ---------- Background: synced from resume.html ----------
@@ -2346,8 +2360,8 @@
     if (all.length) host.innerHTML = tagsTrackHtml(all);
   }
 
-  // Wheel → horizontal scroll for finite free-scroll rails (#xp-list,
-  // .proj-rail-scroll): a mouse wheel has no built-in way to pan a
+  // Wheel → horizontal scroll for Skills' finite free-scroll rail
+  // (.proj-rail-scroll): a mouse wheel has no built-in way to pan a
   // horizontal container the way a trackpad/touch swipe does. Hands the
   // gesture back to the page once already at either end, instead of
   // trapping the user unable to scroll past a maxed-out rail — same
@@ -2652,15 +2666,27 @@
   }
 
   function syncResume() {
-    fetch('resume.html')
+    // resume-it-leadership.html, not resume.html: the site leads with the IT /
+    // business-technology positioning, so that document is the source of truth
+    // for the hero summary and the Experience carousel. The engineering resume
+    // still lives at resume.html and is one tab away from either page.
+    fetch('resume-it-leadership.html')
       .then(function(r) { return r.ok ? r.text() : null; })
       .then(function(html) {
-        if (!html) return;
-        var doc = new DOMParser().parseFromString(html, 'text/html');
-        renderHeroSummary(doc);
-        renderResumeXp(doc);
+        if (html) {
+          var doc = new DOMParser().parseFromString(html, 'text/html');
+          renderHeroSummary(doc);
+          renderResumeXp(doc);
+        }
+        // Cards must exist before the carousel measures/builds dots from
+        // them — same "run after cards exist" rule Activity's own
+        // initCarousel() follows (see render()/load() below), just off a
+        // different async source. Runs here whether the fetch succeeded
+        // (fresh cards from resume.html) or not (the static no-JS fallback
+        // markup already in #xp-list) — either way, cards are final by now.
+        initXpCarousel();
       })
-      .catch(function() {});   // keep the static fallback on any failure
+      .catch(function() { initXpCarousel(); });   // keep the static fallback on any failure
   }
 
   // ---------- Work: embedded live apps ----------
@@ -2953,10 +2979,12 @@
     });
   }
 
-  // Mouse-drag panning for the read-only horizontal rails (.xp-list and
-  // .proj-rail-scroll, marked with data-drag-scroll — the all-skills
-  // ticker is a separate always-on marquee, see tagsTrackHtml(), so it
-  // doesn't need manual scrolling at all) — desktop only (matches every other
+  // Mouse-drag panning for the read-only horizontal rail (.proj-rail-scroll,
+  // marked with data-drag-scroll — the all-skills ticker is a separate
+  // always-on marquee, see tagsTrackHtml(), so it doesn't need manual
+  // scrolling at all; Experience's own drag now lives inside
+  // initCarouselInstance()'s pointer handlers instead, since it's a
+  // discrete carousel, not a free-scroll rail) — desktop only (matches every other
   // desktop/mobile split in this file): a mouse has no native
   // horizontal-scroll gesture the way a trackpad/touch swipe does.
   // Delegated on document (not queried once at load) since #proj-rail gets
@@ -3002,11 +3030,10 @@
   function start() {
     load(); syncResume(); renderProjRail(); renderAllSkillsTicker();
     initSkillsTicker(); initTickerToggle(); initSkillPopup(); initLiveApps(); initMayasabhaEgg(); initPulse();
-    // Wheel-scroll parity for the two finite free-scroll rails — the
-    // ticker (infinite, no real boundary) wires its own inside
-    // initSkillsTicker(); Activity's discrete carousel wires
-    // attachWheelAdvance() itself, inside initCarousel().
-    attachWheelScroll(document.getElementById('xp-list'));
+    // Wheel-scroll parity for Skills' free-scroll rail — the ticker
+    // (infinite, no real boundary) wires its own inside
+    // initSkillsTicker(); both carousels (Activity's and Experience's)
+    // wire attachWheelAdvance() themselves, inside initCarouselInstance().
     attachWheelScroll(document.querySelector('.proj-rail-scroll'));
     // Touch scroll-chaining for the two finite vertical rails on mobile —
     // see attachTouchScrollChaining's own comment above for why this needs
