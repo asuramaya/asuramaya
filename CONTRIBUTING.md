@@ -10,14 +10,15 @@ No build step, no dependencies for the site itself. Edit, then ship it yourself:
 scripts/deploy.sh
 ```
 
-That regenerates `public/resume.pdf`, `public/resume.docx`, and the cover
-letter's `public/cover-letter-forward-deployed-engineer.{pdf,docx}` from
-their own current sources, then runs `wrangler deploy`. All four are baked
-snapshots, not source — nothing keeps any of them in sync with their
-`.html`/`.md` source automatically otherwise, and they *will* go stale the
-moment you edit the source copy without regenerating them. If nothing
-changed, every render step here is a harmless no-op; bare `wrangler deploy`
-still works, it just won't touch any of them.
+That regenerates `public/resume.{pdf,docx}`, the cover letter's
+`public/cover-letter-forward-deployed-engineer.{pdf,docx}`, and
+`public/application-answers.{pdf,docx}` from their own current sources,
+then runs `wrangler deploy`. All six are baked snapshots, not source —
+nothing keeps any of them in sync with their `.html`/`.md`/`.json` source
+automatically otherwise, and they *will* go stale the moment you edit the
+source copy without regenerating them. If nothing changed, every render
+step here is a harmless no-op; bare `wrangler deploy` still works, it just
+won't touch any of them.
 
 - `scripts/render_resume_pdf.py` — headless-Chrome print. Needs
   Chrome/Chromium and the `websockets` Python package on your machine. This
@@ -42,6 +43,34 @@ still works, it just won't touch any of them.
 
 That's the whole deploy — there's no CI push-to-deploy yet. GitHub Pages for this repo is deliberately **off** (it can't serve `public/`'s layout anyway); `git push` updates the source of truth but does **not** touch the live site.
 
+### resume.html is a tabbed document viewer, not one long page
+
+`resume.html` carries three documents — Resume, Cover Letter, Application
+Answers — as a document switcher, not one continuous scroll. Its topbar
+and footer are deliberately built to match `index.html`'s actual chrome
+rules (same dark palette, same blurred sticky topbar, same `--max`-width
+wrap, JetBrains Mono for the brand/nav), so the page reads as part of the
+same site rather than a bolted-on print stylesheet with a "back" link.
+
+- `#doc-nav`'s three `.doc-tab` links are the document switcher: clicking
+  one shows that document's `.doc-view` section and hides the other two
+  (`.doc-view.active`), updates the URL hash (`resume.html#cover-letter`,
+  shareable, back/forward-safe), and updates the tab title. Resume shows
+  by default via a hardcoded `active` class in the HTML — that's also the
+  no-JS fallback, same as it already was before tabs existed (Cover Letter
+  and Application Answers already require JS to fetch/render their
+  content, so this doesn't lower the JS floor any further).
+- Each `.doc-view` carries its own `.downloads-row` (PDF, .docx, Print —
+  all three documents now offer the same set, see below) right above its
+  paper card, instead of one shared bar trying to hold three groups' worth
+  of buttons.
+- **Print is tab-aware.** `@media print` shows whichever `.doc-view` has
+  `.active` rather than hardcoding the resume — clicking "Print / Save as
+  PDF" (or Ctrl+P) while reading the cover letter prints the cover letter.
+  The resume-specific print rules (2-page budget, letter-spacing
+  flattening, `.job`/`.bullets` break-avoid) only ever match resume markup,
+  so they're harmless no-ops when a different document is what's printing.
+
 ### Cover letter (`public/cover-letter-forward-deployed-engineer.pdf`/`.docx`)
 
 `public/cover-letter-forward-deployed-engineer.md` is the source of truth
@@ -54,15 +83,77 @@ as `resume.html` feeding `resume.pdf`/`resume.docx`, same font hardening
 reused from the resume's PDF pipeline. Edit the letter in the `.md`, then
 rerun both scripts (the DOCX one needs `scripts/.venv`, same as
 `render_resume_docx.py` above) — or just run `scripts/deploy.sh`, which
-does this automatically now alongside the resume. Lives in `public/`
-next to the resume files, so it's a directly downloadable (if unlinked)
-asset on the live site, same as `resume.pdf`; nothing in the site's nav
-currently links to it.
+does this automatically now alongside the resume.
 
 `cover-letter-template.md`, by contrast, stays at the repo root — it's the
 reusable *skeleton* for drafting a new letter from scratch (full of
 `[BRACKETS]` and track-choice notes), not a finished document, so it isn't
 meant to be served or downloaded.
+
+### Application answers (`public/application-answers.pdf`/`.docx`)
+
+`public/application-questions.json` is a hand-maintained, growing reference
+store of job-application Q&A answers, organized by company — real answers
+written for real applications, kept as a permanent record and shown on the
+site as a work sample. `scripts/render_application_answers_pdf.py` and
+`scripts/render_application_answers_docx.py` render it into a single
+browsable/printable document each (one section per company, its questions
+and answers below it), reusing the same self-hosted-font/CDP and
+python-docx scaffolding as the resume and cover letter renderers, minus
+the ATS-specific hardening — these are never submitted anywhere
+themselves, only linked from resume.html. `scripts/deploy.sh` regenerates
+both automatically alongside the other four.
+
+`resume.html` fetches `application-questions.json` directly (client-side,
+same pattern as the cover letter's `.md`) to render the Application
+Answers tab's content — adding a question there is picked up on next page
+load, no rebuild step. Both the JSON and the rendered documents are
+**public and linked from the site's nav** — this was a deliberate call,
+made with the tradeoff in mind that any single company reading it can see
+which other companies are also being applied to.
+
+### The IT-leadership resume variant
+
+`public/resume-it-leadership.html` is a second, role-targeted resume:
+leadership-first framing (vendor/MSP management, ERP, security program,
+budget, compliance) with the engineering portfolio compressed to a single
+section. It exists for Business Technology Manager / IT Manager postings,
+while `resume.html` stays the engineering-forward version.
+
+It is a **separate file, not a fourth tab inside `resume.html`**, and that
+is load-bearing. `index.html`'s `renderResumeXp()` scrapes
+`doc.querySelectorAll('.job')` document-wide and `render_resume_docx.py`
+does `soup.select(".skill-row")` the same way, so a second resume living
+in the same file would double the front page's Experience carousel and
+concatenate both skill lists into `resume.docx`. Keeping it in its own
+file sidesteps both.
+
+Notes for editing it:
+
+- Its `<head>` and entire `<style>` block were **spliced verbatim** from
+  `resume.html`, so typography, the topbar/footer responsive behaviour,
+  and the ATS print hardening are identical by construction. Two
+  print rules deliberately diverge, each commented in place: `section`
+  margin is 32px (not 40px), and `.job` is **not** `break-inside: avoid`
+  — its Stewart entry runs seven bullets, and an unbreakable block that
+  tall cannot fit page 1's remainder, which cost a whole wasted page.
+- The nav tabs across both files are plain cross-page links carrying no
+  `data-doc`. `resume.html`'s tab click handler skips any tab whose
+  `data-doc` isn't in `DOC_IDS` so the browser follows the href instead
+  of the handler swallowing it.
+- Renderers: `scripts/render_it_leadership_pdf.py` and
+  `render_it_leadership_docx.py`, both wired into `deploy.sh`. The PDF one
+  carries its own `FRESH_MARKER` and `SECTION_HEADERS`; update them if
+  the summary text or the `<h2>`s change, or it warns on every render.
+- **Keep it to two pages.** Verify with
+  `pdfinfo public/resume-it-leadership.pdf | grep Pages` after any edit.
+  A third page that `pdftotext -f 3` shows as *empty* means trailing
+  whitespace overflow, not real content — trim a line or two rather than
+  restructuring.
+
+`applications/` (outside `public/`, so wrangler never deploys it) holds
+per-role application material that should stay private, e.g. the written
+answer on reasons for career transitions.
 
 ---
 
