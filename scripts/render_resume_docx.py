@@ -144,9 +144,18 @@ def build(soup, doc):
         run.bold = True
         p.add_run(clean_text(v.get_text()))
 
-    # --- Infrastructure & Operations Experience ---
-    exp_section = soup.find("h2", string=re.compile("Infrastructure")).find_parent("section")
-    doc.add_paragraph("Infrastructure & Operations Experience", style="Heading 2")
+    # --- Independent Engineering ---
+    ie_section = soup.find("h2", string=re.compile("Independent Engineering")).find_parent("section")
+    doc.add_paragraph("Independent Engineering", style="Heading 2")
+    intro = ie_section.select_one("p.job-scope")
+    if intro:
+        add_paragraph_from_node(doc, intro)
+    for li in ie_section.select("ul.bullets > li"):
+        add_paragraph_from_node(doc, li, style="List Bullet")
+
+    # --- Experience ---
+    exp_section = soup.find("h2", string=re.compile("^Experience$")).find_parent("section")
+    doc.add_paragraph("Experience", style="Heading 2")
     for job in exp_section.select(".job"):
         co = clean_text(job.select_one(".job-co").get_text())
         when = clean_text(job.select_one(".job-when").get_text())
@@ -161,14 +170,6 @@ def build(soup, doc):
         for li in job.select("ul.bullets > li"):
             add_paragraph_from_node(doc, li, style="List Bullet")
 
-    # --- Independent Engineering ---
-    ie_section = soup.find("h2", string=re.compile("Independent Engineering")).find_parent("section")
-    doc.add_paragraph("Independent Engineering", style="Heading 2")
-    intro = ie_section.select_one("p.job-scope")
-    if intro:
-        add_paragraph_from_node(doc, intro)
-    for li in ie_section.select("ul.bullets > li"):
-        add_paragraph_from_node(doc, li, style="List Bullet")
 
 
 def main():

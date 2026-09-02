@@ -3,9 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Hector Chavez — Resume · AI &amp; systems engineer</title>
-  <meta name="description" content="Hector Chavez: AI and systems engineer. Three years directing IT for a $3B construction holding company, now orchestrating dozens of agents to build software for private clients and the open source community." />
+  <title>Hector Chavez · Engineering Resume</title>
+  <meta name="description" content="Hector Chavez: AI systems engineer. Multi-agent orchestration, MCP servers, and model-forensics tooling, plus the React front-ends and FastAPI backends around them. Python and TypeScript. Previously the entire technology function for a $3B construction holding company." />
   <meta name="robots" content="index, follow" />
+  <!-- JetBrains Mono, for the topbar/nav/footer chrome only (mirrors
+       index.html's --mono) — screen-only, never enters the print/PDF layer
+       (the topbar and footer are display:none under @media print), so this
+       doesn't need the Inter treatment below of self-hosting to dodge the
+       Type3-embedding bug. The resume/letter/answers text itself still
+       renders in self-hosted Inter, same as before. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
   <style>
     /* Self-hosted, static (non-variable) Inter instances — NOT the Google
        Fonts <link>, deliberately. Chrome's printToPDF/Skia backend embeds
@@ -32,6 +41,8 @@
       src: url('assets/fonts/Inter-Bold.ttf') format('truetype');
     }
     :root {
+      /* Document-card palette — unchanged from before, still the ATS-safe
+         "paper" look used inside .sheet/.doc-card and by print. */
       --ink: #16161a;
       --ink-soft: #3a3a42;
       --ink-mute: #5e5e68;
@@ -39,10 +50,23 @@
       --accent: #b9701b;        /* print-safe amber, darker than the site's */
       --paper: #ffffff;
       --sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+      /* Site-chrome palette — lifted straight from index.html's :root
+         (--bg/--line/--fg/--fg-dim/--fg-mute/--accent), renamed with a
+         site- prefix so they don't collide with the --ink/--accent pair
+         above. Only used by the topbar, nav, footer, and downloads-row —
+         everything print sees stays on the --ink/--paper palette. */
+      --site-bg: #0b0b0e;
+      --site-line: #2d2d35;
+      --site-fg: #f2f2f5;
+      --site-fg-dim: #c3c3cc;
+      --site-fg-mute: #8a8a97;
+      --site-accent: #f4a743;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background: #ecedf1;
+      background: var(--site-bg);
       color: var(--ink);
       font-family: var(--sans);
       font-size: 15px;
@@ -52,50 +76,151 @@
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
 
-    /* Screen-only control bar */
-    .bar {
-      max-width: 820px; margin: 0 auto; padding: 16px 24px;
-      display: flex; align-items: center; justify-content: space-between; gap: 16px;
-      font-size: 0.86rem;
+    /* Topbar — same sticky/blurred chrome as index.html's, with the nav
+       row repurposed as a document switcher (Resume / Cover Letter /
+       Application Answers) instead of in-page section anchors. */
+    .topbar {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--site-line);
     }
-    .bar a.back { color: var(--ink-soft); font-weight: 500; }
-    .bar .print-btn {
-      font: inherit; font-weight: 600; cursor: pointer;
-      background: var(--ink); color: #fff; border: 0;
-      padding: 8px 16px; border-radius: 6px;
+    /* max-width 1080px matches index.html's --max exactly (not resume's
+       own 820px content width) — this is site chrome, so it should read
+       at the same scale as the topbar on every other page, independent of
+       how wide any one document's paper card happens to be. */
+    .topbar .wrap {
+      max-width: 1080px; margin: 0 auto; padding: 14px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
     }
-    .bar .print-btn:hover { background: var(--accent); }
-    .bar-actions { display: flex; align-items: center; gap: 10px; }
-    .bar .dl-btn {
-      font: inherit; font-weight: 600; text-decoration: none;
-      color: var(--ink); background: transparent; border: 1px solid var(--ink);
-      padding: 7px 15px; border-radius: 6px;
+    .brand-group { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+    .brand { font-family: var(--mono); font-size: 1rem; font-weight: 700; color: var(--site-fg); letter-spacing: 0.02em; }
+    .brand .dot { color: var(--site-accent); }
+    .brand-tag { font-family: var(--mono); font-size: 0.78rem; color: var(--site-fg-mute); letter-spacing: 0.02em; white-space: nowrap; }
+    @media (max-width: 760px) { .brand-tag { display: none; } }
+
+    #doc-nav { display: flex; align-items: center; gap: 4px; }
+    .doc-tab {
+      font-family: var(--mono); font-size: 0.82rem; font-weight: 500;
+      color: var(--site-fg-dim); padding: 6px 12px; border-radius: 6px; white-space: nowrap;
     }
-    .bar .dl-btn:hover { background: var(--ink); color: #fff; }
+    .doc-tab:hover { color: var(--site-fg); text-decoration: none; }
+    .doc-tab.active { color: var(--site-bg); background: var(--site-accent); font-weight: 700; }
+    .doc-nav-back { font-family: var(--mono); font-size: 0.82rem; color: var(--site-fg-mute); margin-left: 8px; white-space: nowrap; }
+    .doc-nav-back:hover { color: var(--site-accent); text-decoration: none; }
+    /* Tabs are the primary nav here (unlike index.html's, where the
+       in-page anchors are secondary to the CTA) — a horizontally scrolling
+       pill strip on phones instead of hiding items. .doc-nav-back drops
+       out at the same breakpoint as .brand-tag, same reasoning as
+       index.html hiding its own Resume nav link on mobile: the footer
+       exists specifically to carry what the topbar just dropped, so
+       showing both at once would just be the redundancy index avoids. */
+    @media (max-width: 760px) {
+      /* Clears the fixed footer's chin — same values as index.html's own
+         two-tier padding-bottom (760px/600px), since it's the same fixed
+         52px-tall bar at both breakpoints. */
+      body { padding-bottom: 56px; }
+      .topbar .wrap { padding: 12px 18px; gap: 8px; }
+      #doc-nav { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+      #doc-nav::-webkit-scrollbar { display: none; }
+      .doc-tab { flex: 0 0 auto; }
+      .doc-nav-back { display: none; }
+    }
+
+    /* One document visible at a time — plain <section>s, so a no-JS visitor
+       still gets a working page (Resume shows by default; the other two
+       just require the JS-driven tab switch, same as their content already
+       requires JS to fetch and render). */
+    .doc-view { display: none; }
+    .doc-view.active { display: block; }
+
+    .downloads-row {
+      max-width: 820px; margin: 0 auto 16px; padding: 24px 24px 0;
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      font-size: 0.82rem;
+    }
+    .dl-btn {
+      font: inherit; font-family: var(--sans); font-weight: 600; text-decoration: none;
+      color: var(--site-bg); background: var(--site-accent); border: 1px solid var(--site-accent);
+      padding: 6px 14px; border-radius: 6px;
+    }
+    .dl-btn:hover { background: #fff; border-color: #fff; text-decoration: none; }
     /* DOCX is the secondary/fallback download — some older ATS installs
        (Taleo specifically) parse it more reliably than any PDF, but the PDF
        stays the default: it preserves visual fidelity for the human who
        reads it after clearing screening, and it's already been hardened
-       against every PDF-specific parsing failure mode this site found.
-       Same button shape/size as .dl-btn now (was a bare text link before —
-       read as an unstyled afterthought next to two real buttons), just a
-       muted border/text color so it still reads as the lesser option
-       without looking like it doesn't belong in the same row. */
-    .bar .dl-btn-secondary {
-      font: inherit; font-weight: 600; text-decoration: none;
-      color: var(--ink-soft); background: transparent; border: 1px solid var(--rule);
-      padding: 7px 15px; border-radius: 6px;
+       against every PDF-specific parsing failure mode this site found. */
+    .dl-btn-secondary {
+      font: inherit; font-family: var(--sans); font-weight: 600; text-decoration: none;
+      color: var(--site-fg-dim); background: transparent; border: 1px solid var(--site-line);
+      padding: 6px 14px; border-radius: 6px;
     }
-    .bar .dl-btn-secondary:hover { border-color: var(--ink); color: var(--ink); }
+    .dl-btn-secondary:hover { border-color: var(--site-fg-dim); color: var(--site-fg); text-decoration: none; }
+    .print-btn {
+      font: inherit; font-family: var(--sans); font-weight: 600; cursor: pointer;
+      background: transparent; color: var(--site-fg-dim); border: 1px solid var(--site-line);
+      padding: 6px 14px; border-radius: 6px;
+    }
+    .print-btn:hover { border-color: var(--site-fg-dim); color: var(--site-fg); }
+    @media (max-width: 600px) { .downloads-row { padding: 20px 18px 0; } }
 
     /* The page itself */
     .sheet {
       max-width: 820px; margin: 0 auto 48px;
       background: var(--paper);
       padding: 56px 60px;
-      box-shadow: 0 8px 40px rgba(0,0,0,0.12);
+      box-shadow: 0 8px 40px rgba(0,0,0,0.35);
       border-radius: 2px;
     }
+
+    /* Same paper-card look as .sheet, for the cover letter and application
+       answers documents. */
+    .doc-card {
+      max-width: 820px; margin: 0 auto 48px;
+      background: var(--paper);
+      padding: 44px 60px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.35);
+      border-radius: 2px;
+    }
+    .doc-card .card-meta { font-size: 0.84rem; color: var(--ink-mute); margin-top: -4px; margin-bottom: 20px; }
+    .doc-card .card-meta a { color: var(--ink-mute); text-decoration: underline; }
+    .doc-card .card-meta a:hover { color: var(--accent); }
+    .doc-card .salutation { font-size: 0.95rem; color: var(--ink-soft); margin-bottom: 14px; }
+    .cl-body p { font-size: 0.95rem; color: var(--ink-soft); line-height: 1.6; margin-bottom: 14px; }
+    .cl-body p:last-child { margin-bottom: 0; }
+    .doc-card .signoff { margin-top: 18px; font-size: 0.95rem; color: var(--ink-soft); }
+    .doc-card .signoff p { margin: 0; }
+    .aa-company { margin-bottom: 28px; }
+    .aa-company:last-child { margin-bottom: 0; }
+    .aa-company-name { font-size: 1rem; font-weight: 700; color: var(--ink); }
+    .aa-company-name a { font-size: 0.8rem; font-weight: 600; color: var(--accent); margin-left: 8px; text-decoration: none; }
+    .aa-company-name a:hover { text-decoration: underline; }
+    .aa-qa { margin-top: 14px; }
+    .aa-qa .aa-q { font-weight: 600; font-size: 0.92rem; color: var(--ink); margin-bottom: 5px; }
+    .aa-qa p { font-size: 0.9rem; color: var(--ink-soft); line-height: 1.55; margin-bottom: 8px; }
+    .aa-qa p:last-child { margin-bottom: 0; }
+    .doc-loading { color: var(--ink-mute); font-size: 0.88rem; font-style: italic; }
+
+    /* Footer — same state machine as index.html's, not just its border/
+       blur/font treatment: hidden on desktop, a fixed bottom bar on
+       mobile only. index's own reasoning (from its footer's comment)
+       applies here without changes — "desktop already has the name in
+       the header brand-tag ... so the fixed bottom bar was pure
+       redundancy there" is equally true on resume.html, since the topbar
+       carries the same brand-tag (name) and a "← Site" link at desktop
+       width. On mobile, .brand-tag hides (same breakpoint as index) and
+       this footer picks up the name + back-link it dropped. */
+    #site-footer {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 10;
+      display: none; align-items: center; min-height: 52px; padding: 8px 0;
+      border-top: 1px solid var(--site-line);
+      background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    }
+    #site-footer .wrap { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+    #site-footer .row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-family: var(--mono); font-size: 0.86rem; }
+    #site-footer strong { color: var(--site-fg); }
+    #site-footer a { color: var(--site-fg-dim); }
+    #site-footer a:hover { color: var(--site-accent); text-decoration: none; }
+    @media (max-width: 760px) { #site-footer { display: flex; } }
 
     /* Three plain rows: name, role tagline, contact links. No location —
        "Houston, TX" already appears on all three Experience entries below,
@@ -139,13 +264,20 @@
 
     /* Experience */
     .job { margin-bottom: 18px; }
+    /* Hairline between entries, on every .job but the first. Adjacent-sibling
+       selector so no rule ever hangs under the last entry. */
+    .job + .job { border-top: 1px solid var(--rule); padding-top: 16px; }
     .job:last-child { margin-bottom: 0; }
-    .job-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+    /* Three columns on one baseline: company left, role centred, location and
+       dates right. Grid, not flex space-between — under space-between the role
+       only lands mid-way between two siblings of unequal width, so it drifts
+       entry to entry as company names change length. 1fr/auto/1fr pins it. */
+    .job-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; gap: 16px; }
     .job-co { font-size: 1.02rem; font-weight: 700; color: var(--ink); }
     .job-co a { color: inherit; text-decoration: none; }
     .job-co a:hover { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 2px; }
-    .job-role { display: block; margin-top: 2px; font-weight: 500; color: var(--ink-soft); }
-    .job-when { font-size: 0.82rem; color: var(--ink-mute); white-space: nowrap; font-weight: 500; }
+    .job-role { justify-self: center; text-align: center; font-weight: 600; color: var(--ink-soft); }
+    .job-when { justify-self: end; font-size: 0.82rem; color: var(--ink-mute); white-space: nowrap; font-weight: 500; }
     .job-scope { font-size: 0.9rem; color: var(--ink-soft); margin: 4px 0 8px; }
     /* Native list markers (list-style + ::marker), not an absolutely-
        positioned ::before pseudo-element — confirmed by testing four
@@ -165,10 +297,9 @@
 
     /* Phone: tighten the page chrome so the sheet reads at a comfortable width */
     @media (max-width: 600px) {
-      .bar { flex-wrap: wrap; padding: 12px 18px 0; gap: 12px; }
-      .bar a.back { order: -1; width: 100%; }
-      .bar-actions { width: 100%; justify-content: flex-end; flex-wrap: wrap; row-gap: 8px; }
+      body { padding-bottom: 60px; }
       .sheet { padding: 32px 24px; margin-bottom: 32px; }
+      .doc-card { padding: 28px 22px; margin-bottom: 32px; }
       .name { font-size: 1.7rem; }
       /* Was white-space:normal alone — let .job-head wrap as a flex row
          when the pair didn't fit, so a long company name (Harris County
@@ -177,19 +308,31 @@
          different-looking results depending on name length. Column on
          every entry at this width instead, so it's one consistent shape
          regardless of how long the name is. */
-      .job-head { flex-direction: column; align-items: flex-start; gap: 2px; }
+      .job-head { grid-template-columns: 1fr; gap: 2px; }
+      .job-role, .job-when { justify-self: start; text-align: left; }
       .job-when { white-space: normal; }
     }
 
-    /* Print: clean, ATS-safe, white paper. Sized to hold at 2 pages —
-       every knob here (margins, font-size, spacing) is tuned against that
-       budget, not just "smaller is nicer"; if content grows again, tighten
-       these before letting a 3rd page happen. */
+    /* Print: clean, white paper. Each tab now has its own Print button, so
+       this prints whichever document is currently active (.doc-view.active,
+       the same class the tab-switcher JS maintains) instead of always
+       forcing the resume — a "Print" click while reading the cover letter
+       should print the cover letter, not silently swap in something else.
+       The resume-specific rules below (2-page budget, letter-spacing
+       flattening, break-avoid on .job/.bullets) only ever match resume
+       markup, so they're harmless no-ops when a different tab prints. */
     @media print {
       @page { margin: 0.35in 0.55in; }
-      body { background: #fff; font-size: 9.5pt; }
-      .bar { display: none !important; }
-      .sheet { max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }
+      /* The print viewport is 710px wide (8.5in minus @page's side margins),
+         under the 760px breakpoint — so the mobile rule reserving a 56px chin
+         for the FIXED FOOTER fires here too. The footer is display:none in
+         print, so that padding is phantom, and once a document grows enough to
+         fill its last page it spills a blank trailing one. */
+      body { background: #fff; font-size: 9.5pt; padding-bottom: 0 !important; }
+      .topbar, #site-footer, .downloads-row { display: none !important; }
+      .doc-view { display: none !important; }
+      .doc-view.active { display: block !important; }
+      .sheet, .doc-card { max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }
       a { color: var(--ink); text-decoration: none; }
       .titles, .skill-row .k, ul.bullets li::marker { color: #000; }
       /* letter-spacing survives into the PDF's text layer as real inter-glyph
@@ -200,7 +343,16 @@
          so "SUMMARY"/"EXPERIENCE" extract as single matchable words. */
       h2 { break-after: avoid; margin-bottom: 8px; padding-bottom: 4px; letter-spacing: normal; }
       .job-head, .job-scope { break-after: avoid; }
-      .job { break-inside: avoid; margin-bottom: 10px; }
+      /* Page 1 is Summary + Skills + Independent Engineering; page 2 is nothing
+         but Experience. The projects are the qualification for the roles this
+         resume targets, so they lead; the employment history is context. */
+      .exp { break-before: page; margin-top: 0; }
+      /* Not break-inside:avoid — the Stewart entry is too tall to fit whatever
+         remains of a page, and an unbreakable block that size paginates badly.
+         Individual bullets still never split (ul.bullets li below), and a job
+         header can't orphan at a page bottom (break-after:avoid on .job-head). */
+      .job { margin-bottom: 10px; }
+      .job + .job { padding-top: 10px; }
       .job-scope { margin: 3px 0 6px; }
       .summary { line-height: 1.45; }
       ul.bullets { gap: 3px; }
@@ -209,168 +361,332 @@
          orphaned last line with no marker above it (nothing tying it back
          to its <li>) read as a stray fragment, not a continuation. */
       ul.bullets li { break-inside: avoid; }
-      section { margin-top: 40px; }
+      /* 32px, matching resume-it-leadership.html: with the projects section
+         promoted to page 1, this document is tight enough that the extra 8px
+         per section pushed its last bullet over. */
+      section { margin-top: 32px; }
     }
   </style>
 </head>
 <body>
 
-  <div class="bar">
-    <a class="back" href="index.html">← asuramaya.com</a>
-    <div class="bar-actions">
-      <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
-      <a class="dl-btn" href="resume.pdf" download="hector-chavez-resume.pdf">Download PDF ↓</a>
-      <a class="dl-btn-secondary" href="resume.docx" download="hector-chavez-resume.docx" title="Some older ATS installs parse this more reliably than any PDF">Download .docx ↓</a>
+  <header class="topbar" id="site-header">
+    <div class="wrap">
+      <div class="brand-group">
+        <a class="brand" href="index.html">asuramaya<span class="dot">.</span></a>
+        <span class="brand-tag">Hector Chavez</span>
+      </div>
+      <nav id="doc-nav">
+        <a class="doc-tab" href="resume-it-leadership.html">IT Leadership</a>
+        <a class="doc-tab active" data-doc="resume" href="#resume" aria-current="page">Engineering</a>
+        <a class="doc-tab" data-doc="cover-letter" href="#cover-letter">Cover Letter</a>
+        <a class="doc-tab" data-doc="application-answers" href="#application-answers">Application Answers</a>
+        <a class="doc-nav-back" href="index.html">← Site</a>
+      </nav>
     </div>
-  </div>
+  </header>
 
-  <main class="sheet">
-    <header class="head">
-      <div class="name">Hector Chavez</div>
-      <div class="titles">AI &amp; Systems Engineer <span class="sep">·</span> Infrastructure Automation <span class="sep">·</span> Enterprise IT Leadership</div>
-      <div class="contact">
-        <a href="mailto:hector@asuramaya.com">hector@asuramaya.com</a> <span class="sep">·</span>
-        <a href="https://github.com/asuramaya">github.com/asuramaya</a> <span class="sep">·</span>
-        <a href="https://www.linkedin.com/in/hector-chavez-291765237">linkedin.com/in/hector-chavez-291765237</a>
+  <main id="doc-main">
+
+    <section class="doc-view active" id="resume" data-doc="resume">
+      <div class="downloads-row">
+        <a class="dl-btn" href="resume.pdf" download="hector-chavez-resume.pdf">PDF ↓</a>
+        <a class="dl-btn-secondary" href="resume.docx" download="hector-chavez-resume.docx" title="Some older ATS installs parse this more reliably than any PDF">.docx ↓</a>
+        <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
       </div>
-    </header>
 
-    <!-- This IS the source of truth for the site's own hero copy — index.html
-         fetches this page and pulls .summary's paragraphs into #hero-summary
-         at runtime (renderHeroSummary(), same pattern as the Experience
-         section below feeding #xp-list via renderResumeXp()). Edit the
-         story here; the site follows automatically. -->
-    <section>
-      <h2>Summary</h2>
-      <div class="summary" id="summary">
-        <p>
-          Three years running vendors, contractors, and direct reports as IT Lead for a
-          <strong>$3 billion</strong> construction holding company taught me how to direct a team
-          and build/manage information systems at scale. I apply that same discipline to AI-native
-          engineering, orchestrating dozens of agents to build software for private clients and the
-          open source community.
-        </p>
+      <div class="sheet">
+        <header class="head">
+          <div class="name">Hector Chavez</div>
+          <div class="titles">AI Systems Engineer <span class="sep">&middot;</span> Multi-Agent Orchestration <span class="sep">&middot;</span> Full-Stack</div>
+          <div class="contact">
+            <a href="mailto:hector@asuramaya.com">hector@asuramaya.com</a> <span class="sep">&middot;</span>
+            <a href="https://github.com/asuramaya">github.com/asuramaya</a> <span class="sep">&middot;</span>
+            <a href="https://www.linkedin.com/in/hector-chavez-291765237">linkedin.com/in/hector-chavez-291765237</a>
+          </div>
+        </header>
+
+        <!-- This IS the source of truth for the site's own hero copy — index.html
+             fetches resume-it-leadership.html for its hero now, so edits here no
+             longer change the front page. Keep .summary/#summary and the .job
+             markup shape intact regardless: render_resume_docx.py parses both. -->
+        <section>
+          <h2>Summary</h2>
+          <div class="summary" id="summary">
+            <p>
+              I build AI systems end to end: multi-agent orchestration, MCP servers, model-forensics
+              tooling that measures what an LLM actually computes, and the React front-ends that put them
+              in front of people. Python and TypeScript, PyTorch to Postgres. I work by orchestrating
+              dozens of coding agents at once. Before this I was the only technologist at a
+              <strong>$3 billion</strong> company: I owned every system and had nobody to escalate to.
+            </p>
+          </div>
+        </section>
+
+        <section>
+          <h2>Skills</h2>
+          <div class="skills">
+            <div class="skill-row"><span class="k">Languages:</span>
+              <span class="v">Python, TypeScript, Rust, JavaScript, SQL, Bash</span></div>
+            <div class="skill-row"><span class="k">AI &amp; ML:</span>
+              <span class="v">Multi-agent orchestration, MCP (Model Context Protocol) server development,
+              PyTorch, transformers, OpenAI &amp; Anthropic APIs, embeddings &amp; semantic search, model
+              interpretability &amp; evaluation</span></div>
+            <div class="skill-row"><span class="k">Web &amp; Backend:</span>
+              <span class="v">React, Vite, Tailwind, TanStack Query, FastAPI, PostgreSQL, Cloudflare
+              Workers &amp; R2, REST API integration</span></div>
+            <div class="skill-row"><span class="k">Systems &amp; Infra:</span>
+              <span class="v">Linux, systemd, eBPF, Xen, Docker, GitHub Actions (CI/CD), FIDO2 release
+              signing</span></div>
+          </div>
+        </section>
+
+        <section>
+          <h2>Independent Engineering</h2>
+          <p class="job-scope" style="margin-top:0;">Software I design, build, and operate in production,
+            2020 to present. <a href="https://github.com/asuramaya">github.com/asuramaya</a>.</p>
+          <ul class="bullets">
+            <li><strong>osiris.</strong> Coordination and memory infrastructure for a fleet of 20+ AI
+              coding agents. An event-sourced Postgres ledger where every fact records how it was obtained,
+              exposed over MCP, with hybrid retrieval over full-text and embedding similarity.</li>
+            <li><strong>heinrich, chronohorn, decepticons.</strong> A model-forensics instrument measuring
+              what an LLM actually computes, for evaluation and safety research; the multi-GPU experiment
+              platform under it; and the PyPI-published kernel of
+              <span style="white-space: nowrap;">sequence-model</span> primitives that grew out of
+              both.</li>
+            <li><strong>handlingtheloop.</strong> A serverless browser DJ app mixing public YouTube tracks.
+              React and TypeScript front to back. Reverse-engineered a controller's undocumented MIDI
+              protocol, then traced a silent <span style="white-space: nowrap;">hosting-provider</span> IP
+              block dropping the app's own fetches.</li>
+            <li><strong>hector-vector.</strong> A browser-based SVG editor, live and free at
+              hector-vector.com. The desktop build adds an AI
+              <span style="white-space: nowrap;">raster-to-vector</span> pipeline on Real-ESRGAN, plus
+              background removal and offline fonts.</li>
+            <li><strong>monsterhouse.</strong> A real-time livestream clip generator shipped as a SaaS.
+              One focal pipeline follows the hottest stream while cheap monitors trigger focus swaps.
+              Eight ML models share one 8GB GPU.</li>
+            <li><strong>lilguy, neo, kast.</strong> Shipped tools. lilguy is a FastAPI and Cloudflare
+              search engine indexing 8,000+ postings; neo audits what agents like Claude Code leave on a
+              machine; kast unifies AirPlay, Miracast, and Chromecast behind one Linux tile.</li>
+          </ul>
+        </section>
+
+        <section class="exp">
+          <h2>Experience</h2>
+
+          <div class="job">
+            <div class="job-head">
+              <div class="job-co"><a href="https://stewarthg.com" target="_blank" rel="noopener">Stewart Holdings Group</a></div>
+              <div class="job-role">IT Lead</div>
+              <div class="job-when">Houston, TX &middot; 2023 - 2026</div>
+            </div>
+            <p class="job-scope">
+              The entire technology function for a construction holding company managing
+              <strong>$3B+ in active real estate development</strong> across 7 operating subsidiaries and
+              3 offices. No other engineers.
+            </p>
+            <ul class="bullets">
+              <li><strong>Wrote the integrations between business systems.</strong> Worked with vendor
+                engineers to learn each platform's API and data contracts, then built against them.
+                Automated shop operations against the <strong>CollectiveData</strong> API. Built ingestion
+                and extraction against <strong>Deltek ERP</strong> specs, tying field budgeting and
+                operations to accounting in the office.</li>
+              <li><strong>Built a PowerShell and Python automation suite.</strong> It ran user and data
+                lifecycle management <span style="white-space: nowrap;">end-to-end</span> and auto-triaged
+                most of a <strong>20-ticket-a-day</strong> queue. Monitoring scripts surfaced visibility
+                gaps across the device fleet.</li>
+              <li><strong>Owned identity, security, endpoints, and networking</strong> across
+                <strong>1,000+ endpoints</strong> for all seven companies. Migrated legacy infrastructure
+                to <strong>Entra ID, Intune, and Defender</strong>, landing each rollout in three to six
+                months.</li>
+              <li><strong>Ran the vendor stack and the security program.</strong> Directed partner
+                engineers at Cisco, Netskope, Abnormal Security, Arctic Wolf, and Deltek. Contracted
+                Arctic Wolf for monitoring and routine <span style="white-space: nowrap;">red-team</span>
+                exercises. Served as primary technical
+                liaison to executives.</li>
+            </ul>
+          </div>
+
+          <div class="job">
+            <div class="job-head">
+              <div class="job-co"><a href="https://davidweekleyhomes.com" target="_blank" rel="noopener">David Weekley Homes</a></div>
+              <div class="job-role">IT Support</div>
+              <div class="job-when">Houston, TX &middot; 2021 - 2023</div>
+            </div>
+            <p class="job-scope">
+              Endpoint support and configuration for a national homebuilder running ~90 offices across
+              roughly 20 U.S. states.
+            </p>
+            <ul class="bullets">
+              <li>Handled <strong>Windows, Microsoft 365, and Zendesk</strong> ticketing for a
+                <span style="white-space: nowrap;">high-volume</span> user base across a distributed
+                national footprint.</li>
+            </ul>
+          </div>
+
+          <div class="job">
+            <div class="job-head">
+              <div class="job-co"><a href="https://publichealth.harriscountytx.gov" target="_blank" rel="noopener">Harris County Public Health</a></div>
+              <div class="job-role">Pandemic Operations Tech Support</div>
+              <div class="job-when">Houston, TX &middot; 2020 - 2021</div>
+            </div>
+            <p class="job-scope">
+              Temporary pandemic-response assignment supporting COVID-19 vaccination sites operated by
+              Harris County, the third-largest county in the United States.
+            </p>
+            <ul class="bullets">
+              <li>Kept check-in, registration, and data ingestion systems running through peak surge,
+                supporting <span style="white-space: nowrap;">high-volume</span> public operations under
+                sustained time pressure.</li>
+            </ul>
+          </div>
+        </section>
       </div>
     </section>
 
-    <section>
-      <h2>Skills</h2>
-      <div class="skills">
-        <div class="skill-row"><span class="k">AI &amp; ML:</span>
-          <span class="v">ASR, computer vision, embedding-based semantic search, multi-agent LLM
-          orchestration, MCP (Model Context Protocol) server development, model interpretability
-          &amp; adversarial ML</span></div>
-        <div class="skill-row"><span class="k">Systems &amp; Infra:</span>
-          <span class="v">Linux, systemd, eBPF, Docker, Cloudflare Workers, Cloudflare R2</span></div>
-        <div class="skill-row"><span class="k">Languages &amp; Frameworks:</span>
-          <span class="v">Rust, TypeScript, JavaScript, Python, FastAPI, GJS (GNOME Shell), SVG</span></div>
-        <div class="skill-row"><span class="k">Enterprise Identity, Security &amp; Endpoints:</span>
-          <span class="v">Microsoft Entra ID, Active Directory, Intune (MDM), Microsoft Purview, Microsoft
-          Defender, Cisco DUO (MFA / SSO), Abnormal Security (email security), Netskope
-          <span style="white-space: nowrap;">SD-WAN</span>, Windows,
-          macOS, Microsoft 365, Cisco Meraki, Veeam (backup / DR), Citrix, Parallels</span></div>
-        <div class="skill-row"><span class="k">Automation, Operations &amp; Support:</span>
-          <span class="v">PowerShell, Bash, PostgreSQL, GitHub Actions (CI/CD), Mitel, RingCentral, Zendesk</span></div>
+    <section class="doc-view" id="cover-letter" data-doc="cover-letter">
+      <div class="downloads-row">
+        <a class="dl-btn" href="cover-letter-forward-deployed-engineer.pdf" download="hector-chavez-cover-letter.pdf">PDF ↓</a>
+        <a class="dl-btn-secondary" href="cover-letter-forward-deployed-engineer.docx" download="hector-chavez-cover-letter.docx" title="Some older ATS installs parse this more reliably than any PDF">.docx ↓</a>
+        <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
+      </div>
+      <div class="doc-card">
+        <h2>Cover Letter</h2>
+        <div class="salutation">Dear Hiring Team,</div>
+        <div class="cl-body" id="cl-body"><p class="doc-loading">Loading…</p></div>
+        <div class="signoff">
+          <p>Sincerely,</p>
+          <p>Hector Chavez</p>
+        </div>
       </div>
     </section>
 
-    <section>
-      <h2>Infrastructure &amp; Operations Experience</h2>
-
-      <div class="job">
-        <div class="job-head">
-          <div class="job-co"><a href="https://stewarthg.com" target="_blank" rel="noopener">Stewart Holdings Group</a></div>
-          <div class="job-when">Houston, TX · 2023 - 2026</div>
-        </div>
-        <div class="job-role">IT Lead</div>
-        <p class="job-scope">
-          IT and infrastructure function for a construction holding company managing <strong>$3B+ in
-          active real estate development</strong> across 7 operating subsidiaries (Stewart Builders, Keystone
-          Concrete, Keyscape, Stewart Development, Ludlow &amp; Associates) and 3 offices.
-        </p>
-        <ul class="bullets">
-          <li>Owned <strong>identity, security, endpoint management, networking, and vendor relationships</strong>
-            across <strong>1,000+ endpoints</strong> for all seven companies; served as primary technical
-            liaison to executives.</li>
-          <li>Migrated legacy infrastructure to modern cloud identity and security on <strong>Microsoft Entra,
-            Intune, and Defender</strong>, landing each rollout in three to six months.</li>
-          <li>Built a PowerShell and Python automation suite that ran user and data lifecycle management
-            <span style="white-space: nowrap;">end-to-end</span> and auto-triaged most of a <strong>~20-ticket/day</strong> queue across a
-            multi-entity IT function.</li>
-          <li>Wrote monitoring scripts to surface visibility gaps across the device fleet.</li>
-          <li>Integrated data analytics into accounting and bidding workflows.</li>
-        </ul>
+    <section class="doc-view" id="application-answers" data-doc="application-answers">
+      <div class="downloads-row">
+        <a class="dl-btn" href="application-answers.pdf" download="hector-chavez-application-answers.pdf">PDF ↓</a>
+        <a class="dl-btn-secondary" href="application-answers.docx" download="hector-chavez-application-answers.docx">.docx ↓</a>
+        <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
       </div>
-
-      <div class="job">
-        <div class="job-head">
-          <div class="job-co"><a href="https://davidweekleyhomes.com" target="_blank" rel="noopener">David Weekley Homes</a></div>
-          <div class="job-when">Houston, TX · 2021 - 2023</div>
-        </div>
-        <div class="job-role">IT Support</div>
-        <p class="job-scope">
-          Endpoint support and configuration for a national homebuilder operating ~90 offices across roughly
-          20 U.S. states.
-        </p>
-        <ul class="bullets">
-          <li>Provided endpoint support and device configuration across a distributed national footprint.</li>
-          <li>Supported <strong>Windows, Microsoft 365, and Zendesk</strong> ticketing for a high-volume user
-            base.</li>
-        </ul>
+      <div class="doc-card">
+        <h2>Application Answers</h2>
+        <div class="aa-body" id="aa-body"><p class="doc-loading">Loading…</p></div>
       </div>
-
-      <div class="job">
-        <div class="job-head">
-          <div class="job-co"><a href="https://publichealth.harriscountytx.gov" target="_blank" rel="noopener">Harris County Public Health</a></div>
-          <div class="job-when">Houston, TX · 2020 - 2021</div>
-        </div>
-        <div class="job-role">Pandemic Operations Tech Support</div>
-        <p class="job-scope">
-          Frontline technology support for COVID-19 vaccination sites operated by Harris County, the
-          third-largest county in the United States.
-        </p>
-        <ul class="bullets">
-          <li>Kept check-in, registration, and data ingestion systems running through peak surge conditions.</li>
-          <li>Supported high-volume public operations under sustained time pressure.</li>
-        </ul>
-      </div>
-    </section>
-
-    <section>
-      <h2>Independent Engineering</h2>
-      <p class="job-scope" style="margin-top:0;">Selected work. Full portfolio at
-        <a href="https://github.com/asuramaya">github.com/asuramaya</a>.</p>
-      <ul class="bullets">
-        <li><strong>osiris</strong>: keyless, provenance-first entity-graph engine, an
-          event-sourced Postgres ledger where every fact records how it was obtained. Two faces:
-          cross-project memory for a fleet of 20+ AI coding sessions, and OSINT entity intelligence pulling
-          from anything on the public record.</li>
-        <li><strong>rotten-apple</strong>: Rust Xen hypervisor turning a bare-metal machine
-          into a hypervisor host, running macOS and Windows as first-class guests today. End goal:
-          meshing multiple physical machines under one Xen control plane, in one open toolkit.</li>
-        <li><strong>heinrich / chronohorn / decepticons</strong>: an ML/AI research line. heinrich is a
-          model-forensics instrument measuring what an LLM actually computes, built for safety research
-          and backdoor-trigger discovery; chronohorn is the research platform underneath it, handling
-          experiment tracking and multi-GPU orchestration; decepticons is the PyPI-published kernel of
-          sequence-model primitives that grew out of both.</li>
-        <li><strong>monsterhouse</strong>: real-time livestream clip generator, platform-agnostic by
-          design. One focal pipeline follows the hottest stream while cheap monitors watch the rest and
-          trigger focus swaps; eight ML models sharing one 8GB GPU, shipped as a small SaaS.</li>
-        <li><strong>handlingtheloop</strong>: serverless browser DJ app mixing public YouTube
-          tracks, rekordbox/DDJ-FLX style. Reverse-engineered a DJ controller's undocumented MIDI protocol,
-          then tracked down and fixed a hosting-provider IP block that was silently dropping the app's own
-          YouTube fetches.</li>
-        <li><strong>hector-vector</strong>: a free, browser-based SVG editor at
-          hector-vector.com; the desktop app adds an AI raster-to-vector pipeline and offline fonts.</li>
-        <li><strong>mudra / sutra</strong>: shared infrastructure for a family of Linux system
-          daemons. sutra is the runtime vendored byte-identical into each one; mudra signs and seals
-          releases across the family via SSH+FIDO2, without holding key material.</li>
-        <li><strong>kast</strong>: glues Linux's fragmented AirPlay/Miracast/Chromecast stack behind
-          one Quick Settings tile, with FIDO2-hardware-signed releases.</li>
-      </ul>
     </section>
 
   </main>
+
+  <footer id="site-footer">
+    <div class="wrap">
+      <div class="row">
+        <div><strong>Hector Chavez</strong></div>
+        <a href="index.html">← asuramaya.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    function esc(s) {
+      return String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+    function paragraphsHtml(text) {
+      return text.split(/\n\n+/)
+        .map(function (p) { return p.trim(); })
+        .filter(Boolean)
+        .map(function (p) { return '<p>' + esc(p) + '</p>'; })
+        .join('');
+    }
+
+    // Cover letter: fetched from its own .md source of truth (same file the
+    // Python render scripts parse) instead of duplicating the text here, so
+    // an edit to the letter never has a second copy on this page to drift.
+    fetch('cover-letter-forward-deployed-engineer.md')
+      .then(function (r) { return r.text(); })
+      .then(function (text) {
+        var m = text.match(/^Dear .+?,\s*\n\n([\s\S]*?)\n\nSincerely,/m);
+        if (!m) { throw new Error('letter body not found'); }
+        document.getElementById('cl-body').innerHTML = paragraphsHtml(m[1]);
+      })
+      .catch(function () {
+        document.getElementById('cl-body').innerHTML =
+          '<p class="doc-loading">Couldn’t load the letter here — try the PDF link above.</p>';
+      });
+
+    // Application answers: fetched straight from application-questions.json,
+    // same source the PDF is rendered from.
+    fetch('application-questions.json')
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        var html = Object.keys(data).map(function (company) {
+          var entry = data[company] || {};
+          var site = entry.website
+            ? ' <a href="' + esc(entry.website) + '" target="_blank" rel="noopener">' + esc(entry.website) + '</a>'
+            : '';
+          var questions = entry.questions || {};
+          var qaHtml = Object.keys(questions).map(function (q) {
+            return '<div class="aa-qa"><div class="aa-q">' + esc(q) + '</div>' +
+              paragraphsHtml(questions[q]) + '</div>';
+          }).join('');
+          return '<div class="aa-company"><div class="aa-company-name">' + esc(company) + site + '</div>' +
+            qaHtml + '</div>';
+        }).join('');
+        document.getElementById('aa-body').innerHTML = html ||
+          '<p class="doc-loading">Nothing here yet.</p>';
+      })
+      .catch(function () {
+        document.getElementById('aa-body').innerHTML =
+          '<p class="doc-loading">Couldn’t load application answers here — try the PDF link above.</p>';
+      });
+
+    // Document switcher: one .doc-view visible at a time, driven by the
+    // URL hash so a link to a specific document (resume.html#cover-letter)
+    // is shareable and back/forward works. Resume shows by default via its
+    // hardcoded "active" class in the HTML — that's the no-JS fallback too.
+    var DOC_IDS = ['resume', 'cover-letter', 'application-answers'];
+    var DOC_TITLES = {
+      'resume': 'Hector Chavez — Resume · AI & systems engineer',
+      'cover-letter': 'Hector Chavez — Cover Letter',
+      'application-answers': 'Hector Chavez — Application Answers'
+    };
+
+    function activateDoc(id) {
+      if (DOC_IDS.indexOf(id) === -1) id = 'resume';
+      DOC_IDS.forEach(function (docId) {
+        var view = document.getElementById(docId);
+        if (view) view.classList.toggle('active', docId === id);
+      });
+      document.querySelectorAll('.doc-tab').forEach(function (tab) {
+        var isActive = tab.getAttribute('data-doc') === id;
+        tab.classList.toggle('active', isActive);
+        if (isActive) { tab.setAttribute('aria-current', 'page'); }
+        else { tab.removeAttribute('aria-current'); }
+      });
+      document.title = DOC_TITLES[id];
+    }
+
+    document.querySelectorAll('.doc-tab').forEach(function (tab) {
+      tab.addEventListener('click', function (e) {
+        var id = tab.getAttribute('data-doc');
+        // Cross-page tabs (the IT-leadership resume lives in its own file, so
+        // index.html's document-wide .job / .skill-row scrapes never see two
+        // resumes) carry no data-doc — let the browser follow the href.
+        if (DOC_IDS.indexOf(id) === -1) { return; }
+        e.preventDefault();
+        if (location.hash !== '#' + id) { history.pushState(null, '', '#' + id); }
+        activateDoc(id);
+        window.scrollTo(0, 0);
+      });
+    });
+    window.addEventListener('popstate', function () {
+      activateDoc(location.hash.slice(1) || 'resume');
+    });
+    activateDoc(location.hash.slice(1) || 'resume');
+  })();
+  </script>
 
 </body>
 </html>

@@ -28,7 +28,9 @@ import websockets
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RESUME_HTML = REPO_ROOT / "public" / "resume.html"
 RESUME_PDF = REPO_ROOT / "public" / "resume.pdf"
-FRESH_MARKER = "build/manage information systems at scale"
+# Deliberately a company name, not summary prose: the summary gets
+# reworded often while this string does not.
+FRESH_MARKER = "Stewart Holdings Group"
 
 # Section headers an ATS text-extractor should see as clean, unbroken words —
 # if letter-spacing (or anything else) creeps back onto h2 in print, these
