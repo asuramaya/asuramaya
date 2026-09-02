@@ -151,6 +151,15 @@
       color: var(--fg-dim); margin-bottom: 1.4em; letter-spacing: 0.02em;
     }
     .hero .name-line .role { white-space: nowrap; }
+    /* Buttons that read as text until you look at them: inherited type, no
+       chrome, colour carrying the state. Muted = available, accent = showing. */
+    .hero .name-line .lens-btn {
+      font: inherit; letter-spacing: inherit; background: none; border: 0; padding: 0;
+      color: var(--fg-mute); cursor: pointer; transition: color 120ms ease;
+    }
+    .hero .name-line .lens-btn:hover { color: var(--fg); }
+    .hero .name-line .lens-btn.is-active { color: var(--accent); }
+    .hero .name-line .lens-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
     .hero .name-line .sep { color: var(--line-2); margin: 0 10px; }
     /* On phones, stack the credential line so the · separators don't dangle mid-wrap */
     @media (max-width: 600px) {
@@ -1389,7 +1398,12 @@
 <section class="hero" style="border-top: none;">
   <div class="wrap">
     <h1>asuramaya<span class="accent">.</span> <span class="hero-name-tag">Hector Chavez</span></h1>
-    <p class="name-line"><span class="role">business technology leader</span><span class="sep">·</span><span class="role">AI &amp; systems engineer</span></p>
+    <!-- The two roles are a switch, not a label: each swaps the blurb below
+         to that resume's own summary and repoints the Resume links to match.
+         Two audiences read this page and neither should have to guess which
+         half of the story is theirs. Falls back to plain-looking text with no
+         JS, where the static IT summary below is what shows anyway. -->
+    <p class="name-line" id="lens-switch"><button type="button" class="role lens-btn is-active" data-lens="it" aria-pressed="true">business technology leader</button><span class="sep">·</span><button type="button" class="role lens-btn" data-lens="eng" aria-pressed="false">AI &amp; systems engineer</button></p>
     <p class="meta" id="hero-stat"><span id="hero-stat-push"></span><span id="hero-stat-pulse"></span></p>
     <!-- Static copy here is the no-JS fallback (and must stay word-for-word
          in sync with resume-it-leadership.html's #summary by hand until JS
@@ -2665,6 +2679,68 @@
     }).join('');
   }
 
+  // Two resumes, one hero. The lens switch swaps #hero-summary between each
+  // document's own #summary and repoints the Resume links, so whichever
+  // audience is reading gets the matching story and lands on the matching
+  // resume. The Experience carousel deliberately does NOT re-render on a
+  // switch: initCarouselInstance() binds listeners per call, so re-running it
+  // would stack duplicates on the arrows, and the three roles are the same
+  // three jobs either way.
+  var LENS_DOCS = { it: 'resume-it-leadership.html', eng: 'resume.html' };
+  var lensCache = {};
+  var LENS_KEY = 'asuramaya:lens';
+
+  function summaryHtmlFrom(doc) {
+    var src = doc && doc.getElementById('summary');
+    var paras = src && src.querySelectorAll('p');
+    if (!paras || !paras.length) return null;
+    return Array.prototype.map.call(paras, function (p) {
+      return '<p class="lede">' + p.innerHTML + '</p>';
+    }).join('');
+  }
+
+  function fetchLens(key) {
+    if (lensCache[key]) return Promise.resolve(lensCache[key]);
+    return fetch(LENS_DOCS[key])
+      .then(function (r) { return r.ok ? r.text() : null; })
+      .then(function (html) {
+        if (!html) return null;
+        var got = summaryHtmlFrom(new DOMParser().parseFromString(html, 'text/html'));
+        if (got) lensCache[key] = got;
+        return got;
+      })
+      .catch(function () { return null; });
+  }
+
+  function applyLens(key) {
+    var host = document.getElementById('hero-summary');
+    document.querySelectorAll('#lens-switch .lens-btn').forEach(function (b) {
+      var on = b.getAttribute('data-lens') === key;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('a[href="resume.html"], a[href="resume-it-leadership.html"]').forEach(function (a) {
+      a.setAttribute('href', LENS_DOCS[key]);
+    });
+    try { localStorage.setItem(LENS_KEY, key); } catch (e) {}
+    if (!host) return;
+    fetchLens(key).then(function (html) { if (html) host.innerHTML = html; });
+  }
+
+  function initLensSwitch() {
+    var strip = document.getElementById('lens-switch');
+    if (!strip) return;
+    strip.addEventListener('click', function (e) {
+      var btn = e.target.closest('.lens-btn');
+      if (btn) applyLens(btn.getAttribute('data-lens'));
+    });
+    var saved = null;
+    try { saved = localStorage.getItem(LENS_KEY); } catch (e) {}
+    if (saved && LENS_DOCS[saved] && saved !== 'it') applyLens(saved);
+    // Warm the other lens so the first switch is instant, not a fetch away.
+    fetchLens(saved === 'eng' ? 'it' : 'eng');
+  }
+
   function syncResume() {
     // resume-it-leadership.html, not resume.html: the site leads with the IT /
     // business-technology positioning, so that document is the source of truth
@@ -2685,8 +2761,9 @@
         // (fresh cards from resume.html) or not (the static no-JS fallback
         // markup already in #xp-list) — either way, cards are final by now.
         initXpCarousel();
+        initLensSwitch();
       })
-      .catch(function() { initXpCarousel(); });   // keep the static fallback on any failure
+      .catch(function() { initXpCarousel(); initLensSwitch(); });   // keep the static fallback on any failure
   }
 
   // ---------- Work: embedded live apps ----------
