@@ -35,8 +35,16 @@ from pathlib import Path
 import websockets
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-LETTER_MD = REPO_ROOT / "public" / "cover-letter-forward-deployed-engineer.md"
-LETTER_PDF = REPO_ROOT / "public" / "cover-letter-forward-deployed-engineer.pdf"
+# Optional argv[1]: path to a different letter's .md, so a role-specific
+# letter (e.g. applications/<role>/cover-letter.md, kept out of public/ and
+# therefore never deployed) renders through this same machinery instead of
+# spawning another near-identical script. Output lands beside its source.
+if len(sys.argv) > 1:
+    LETTER_MD = Path(sys.argv[1]).resolve()
+    LETTER_PDF = LETTER_MD.with_suffix(".pdf")
+else:
+    LETTER_MD = REPO_ROOT / "public" / "cover-letter-forward-deployed-engineer.md"
+    LETTER_PDF = REPO_ROOT / "public" / "cover-letter-forward-deployed-engineer.pdf"
 FONT_DIR = REPO_ROOT / "public" / "assets" / "fonts"
 
 NAME = "Hector Chavez"
@@ -92,15 +100,21 @@ def build_html(paragraphs):
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   body {{
     font-family: 'Inter', system-ui, sans-serif;
-    font-size: 11pt; line-height: 1.55; color: #16161a;
+    font-size: 10.5pt; line-height: 1.5; color: #16161a;
   }}
-  main {{ max-width: 6.5in; margin: 0 auto; padding: 0.6in 0.05in; }}
+  /* 0.35in, not 0.6in: this sits on top of @page's own 0.75in margin, so
+     0.6in meant 1.35in of dead space above the letterhead and cost a
+     one-page letter its last four lines. */
+  main {{ max-width: 6.5in; margin: 0 auto; padding: 0.35in 0.05in; }}
   .name {{ font-size: 17pt; font-weight: 700; letter-spacing: -0.01em; }}
   .contact {{ font-size: 9.5pt; color: #3a3a42; margin-top: 6px; }}
   .contact a {{ color: #3a3a42; text-decoration: none; }}
-  header.head {{ border-bottom: 2px solid #16161a; padding-bottom: 14px; margin-bottom: 26px; }}
-  .salutation {{ margin-bottom: 16px; }}
-  .body p {{ margin-bottom: 14px; }}
+  header.head {{ border-bottom: 2px solid #16161a; padding-bottom: 12px; margin-bottom: 18px; }}
+  .salutation {{ margin-bottom: 12px; }}
+  .body p {{ margin-bottom: 12px; }}
+  /* A sign-off stranded alone on page two is the classic one-page-letter
+     failure; keep it with the paragraph above it. */
+  .signoff {{ break-inside: avoid; }}
   .signoff p {{ margin-bottom: 2px; }}
   @page {{ margin: 0.75in; }}
 </style>

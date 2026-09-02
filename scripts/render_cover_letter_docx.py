@@ -18,8 +18,16 @@ from docx import Document
 from docx.shared import Pt
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-LETTER_MD = REPO_ROOT / "public" / "cover-letter-forward-deployed-engineer.md"
-LETTER_DOCX = REPO_ROOT / "public" / "cover-letter-forward-deployed-engineer.docx"
+# Optional argv[1]: path to a different letter's .md, so a role-specific
+# letter (e.g. applications/<role>/cover-letter.md, kept out of public/ and
+# therefore never deployed) renders through this same machinery instead of
+# spawning another near-identical script. Output lands beside its source.
+if len(sys.argv) > 1:
+    LETTER_MD = Path(sys.argv[1]).resolve()
+    LETTER_DOCX = LETTER_MD.with_suffix(".docx")
+else:
+    LETTER_MD = REPO_ROOT / "public" / "cover-letter-forward-deployed-engineer.md"
+    LETTER_DOCX = REPO_ROOT / "public" / "cover-letter-forward-deployed-engineer.docx"
 
 NAME = "Hector Chavez"
 CONTACT_LINE = "hector@asuramaya.com · github.com/asuramaya · linkedin.com/in/hector-chavez-291765237"

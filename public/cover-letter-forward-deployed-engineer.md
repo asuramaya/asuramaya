@@ -25,25 +25,28 @@ regenerate.
 Dear [Hiring Manager Name / Hiring Team],
 
 For three years, executives at a $3 billion construction holding company
-came to me first when something broke. For the last several months I've
-been orchestrating dozens of agents to build software that solves problems
-for private clients and the open source community.
+came to me first when something broke. Since 2020 I have been building and
+shipping open source software alongside that work, orchestrating dozens of
+coding agents to do it.
 
 At Stewart Holdings Group I owned identity, security, endpoint management,
 networking, and vendor relationships across 1,000+ endpoints for all seven
-companies, serving as primary technical liaison to executives with strict
-deadlines and no time for downtime. I migrated legacy infrastructure to
-modern cloud identity and security, built a PowerShell and Python
-automation suite that ran user and data lifecycle management end-to-end,
-and a system that auto-triaged a ~20-ticket/day queue across a
-multi-entity IT function.
+companies, as the primary technical liaison to executives. I migrated legacy
+infrastructure to modern cloud identity and security. I wrote the
+integrations between our business systems, working with vendor engineers to
+learn each platform's API and data contracts and then building against them:
+shop operations automated against the CollectiveData API, and ingestion and
+extraction against Deltek ERP specs that tied field budgeting and operations
+to accounting in the office. A PowerShell and Python suite I built ran user
+and data lifecycle management end to end and auto-triaged most of a
+20-ticket-a-day queue.
 
 Independently, I build and deploy projects that solve real-world problems.
 monsterhouse is a real-time pipeline that watches livestreams and
 auto-detects clip-worthy moments across chat, audio, and vision: eight ML
-models sharing one 8GB GPU, shipped as a small SaaS and hardened by
-runtime defenses built from real OOM and render-crash incidents. It's one
-of over a dozen projects on github.com/asuramaya, spanning a Xen
+models sharing one 8GB GPU, shipped as a SaaS and hardened by runtime
+defenses built from real OOM and render-crash incidents. It is one of
+nearly thirty published projects on github.com/asuramaya, spanning a Xen
 hypervisor written in Rust, a provenance-first entity-graph engine used to
 coordinate agentic development, model-forensics tooling built for LLM
 interpretability, and a family of Linux system daemons.
