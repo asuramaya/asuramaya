@@ -20,3 +20,12 @@ _resume_*.png
 scripts/.venv/
 __pycache__/
 *.pyc
+
+# Osiris seat pin — local tooling state, same category as .claude/ above
+.osiris
+
+# Role-specific application material: reasons-for-leaving, and cover letters
+# that name a specific employer's internal situation. Kept out of public/ so
+# wrangler never deploys it, and out of git because THIS REPO IS PUBLIC —
+# committing it would publish exactly what keeping it out of public/ avoids.
+applications/
