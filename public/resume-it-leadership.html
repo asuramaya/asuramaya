@@ -96,7 +96,7 @@
     .brand { font-family: var(--mono); font-size: 1rem; font-weight: 700; color: var(--site-fg); letter-spacing: 0.02em; }
     .brand .dot { color: var(--site-accent); }
     .brand-tag { font-family: var(--mono); font-size: 0.78rem; color: var(--site-fg-mute); letter-spacing: 0.02em; white-space: nowrap; }
-    @media (max-width: 760px) { .brand-tag { display: none; } }
+    @media screen and (max-width: 760px) { .brand-tag { display: none; } }
 
     #doc-nav { display: flex; align-items: center; gap: 4px; }
     .doc-tab {
@@ -110,14 +110,12 @@
     /* Tabs are the primary nav here (unlike index.html's, where the
        in-page anchors are secondary to the CTA) — a horizontally scrolling
        pill strip on phones instead of hiding items. .doc-nav-back drops
-       out at the same breakpoint as .brand-tag, same reasoning as
-       index.html hiding its own Resume nav link on mobile: the footer
-       exists specifically to carry what the topbar just dropped, so
-       showing both at once would just be the redundancy index avoids. */
-    @media (max-width: 760px) {
-      /* Clears the fixed footer's chin — same values as index.html's own
-         two-tier padding-bottom (760px/600px), since it's the same fixed
-         52px-tall bar at both breakpoints. */
+       out at the same breakpoint as .brand-tag, and the bottom action bar
+       carries it instead as .dl-back — one back-link on screen, at the end
+       of the thumb's reach rather than the top of it. */
+    @media screen and (max-width: 760px) {
+      /* Clears the fixed action bar's chin (~53px tall) — the same two-tier
+         padding-bottom (760px/600px) index.html uses for its own footer. */
       body { padding-bottom: 56px; }
       .topbar .wrap { padding: 12px 18px; gap: 8px; }
       #doc-nav { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
@@ -161,7 +159,8 @@
       padding: 6px 14px; border-radius: 6px;
     }
     .print-btn:hover { border-color: var(--site-fg-dim); color: var(--site-fg); }
-    @media (max-width: 600px) { .downloads-row { padding: 20px 18px 0; } }
+    .dl-back { display: none; }
+    @media screen and (max-width: 600px) { .downloads-row { padding: 20px 18px 0; } }
 
     /* The page itself */
     .sheet {
@@ -200,27 +199,41 @@
     .aa-qa p:last-child { margin-bottom: 0; }
     .doc-loading { color: var(--ink-mute); font-size: 0.88rem; font-style: italic; }
 
-    /* Footer — same state machine as index.html's, not just its border/
-       blur/font treatment: hidden on desktop, a fixed bottom bar on
-       mobile only. index's own reasoning (from its footer's comment)
-       applies here without changes — "desktop already has the name in
-       the header brand-tag ... so the fixed bottom bar was pure
-       redundancy there" is equally true on resume.html, since the topbar
-       carries the same brand-tag (name) and a "← Site" link at desktop
-       width. On mobile, .brand-tag hides (same breakpoint as index) and
-       this footer picks up the name + back-link it dropped. */
-    #site-footer {
-      position: fixed; bottom: 0; left: 0; right: 0; z-index: 10;
-      display: none; align-items: center; min-height: 52px; padding: 8px 0;
-      border-top: 1px solid var(--site-line);
-      background: rgba(10,10,12,0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    @media screen and (max-width: 760px) {
+
+      /* The three download actions ARE the phone's bottom bar. As an in-flow
+         row they wrapped to two lines and pushed the document below the fold
+         on a 390px screen; fixed to the chin they cost the page no vertical
+         space and stay one thumb away while reading. It REPLACED the old
+         fixed site footer outright — that element is deleted from this page,
+         not merely hidden — so its back-link lives on here as .dl-back, and
+         the name it carried was already the first line of the document. */
+      /* `section { margin-top: 40px }` also matches <section class="doc-view">,
+         which used to be hidden behind the in-flow downloads row's own top
+         padding. With the row lifted into the fixed chin, that 40px became a
+         bare black band between the topbar and the paper. The doc-view is
+         page chrome, not a document section — it gets no section spacing at
+         this width. */
+      .doc-view { margin-top: 0; }
+      #doc-main { padding-top: 18px; }
+      .doc-view:not(.active) > .downloads-row { display: none; }
+      .doc-view.active > .downloads-row {
+        position: fixed; bottom: 0; left: 0; right: 0; z-index: 11;
+        max-width: none; margin: 0; padding: 9px 16px;
+        gap: 8px; flex-wrap: nowrap; justify-content: flex-start;
+        border-top: 1px solid var(--site-line);
+        background: rgba(10,10,12,0.92);
+        backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      }
+      .downloads-row .dl-btn,
+      .downloads-row .dl-btn-secondary,
+      .downloads-row .print-btn { padding: 6px 12px; white-space: nowrap; }
+      /* "Print / Save as PDF" is desktop wording; a chin has room for a
+         verb, not a sentence. */
+      .print-btn-long { display: none; }
+      .dl-back { display: block; margin-left: auto; align-self: center; font-family: var(--mono); font-size: 0.8rem; color: var(--site-fg-mute); white-space: nowrap; }
+      .dl-back:hover { color: var(--site-accent); text-decoration: none; }
     }
-    #site-footer .wrap { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 24px; }
-    #site-footer .row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-family: var(--mono); font-size: 0.86rem; }
-    #site-footer strong { color: var(--site-fg); }
-    #site-footer a { color: var(--site-fg-dim); }
-    #site-footer a:hover { color: var(--site-accent); text-decoration: none; }
-    @media (max-width: 760px) { #site-footer { display: flex; } }
 
     /* Three plain rows: name, role tagline, contact links. No location —
        "Houston, TX" already appears on all three Experience entries below,
@@ -306,11 +319,23 @@
 
 
     /* Phone: tighten the page chrome so the sheet reads at a comfortable width */
-    @media (max-width: 600px) {
+    @media screen and (max-width: 600px) {
       body { padding-bottom: 60px; }
       .sheet { padding: 32px 24px; margin-bottom: 32px; }
       .doc-card { padding: 28px 22px; margin-bottom: 32px; }
       .name { font-size: 1.7rem; }
+      /* .titles and .contact carry white-space:nowrap so they hold one line
+         each at the sheet's 700px content width and in the 710px print
+         viewport. At phone width that nowrap was the single cause of the
+         page's horizontal scroll: the header pushed <body> wider than the
+         viewport, which is what dragged the topbar's tabs and the download
+         row off-screen too. Let them wrap here; print never sees this rule. */
+      .titles, .contact { white-space: normal; }
+      /* Stacked, one link per line, separators dropped. Wrapped inline the
+         middle "·" lands at the head of a line as an orphan bullet, and a
+         39-character LinkedIn URL guarantees the wrap at any phone width. */
+      .contact { display: flex; flex-direction: column; gap: 3px; }
+      .contact .sep { display: none; }
       /* Was white-space:normal alone — let .job-head wrap as a flex row
          when the pair didn't fit, so a long company name (Harris County
          Public Health) dropped .job-when to its own line while a short one
@@ -334,12 +359,14 @@
     @media print {
       @page { margin: 0.35in 0.55in; }
       /* The print viewport is 710px wide (8.5in minus @page's side margins),
-         which is under the 760px breakpoint — so the mobile rule that reserves
-         a 56px chin for the FIXED FOOTER fires here too. The footer itself is
-         display:none in print, leaving 56px of phantom padding hanging off the
-         bottom of the document and spilling a blank trailing page. */
+         i.e. UNDER the 760px breakpoint — so every mobile rule used to fire
+         during printToPDF as well, and the chin reserved for the fixed
+         bottom bar left 56px of phantom padding that spilled a blank
+         trailing page. Every mobile query is now `@media screen and ...`,
+         which is the actual fix; this stays as a belt-and-braces guard, not
+         because a live bug still needs it. */
       body { background: #fff; font-size: 9.5pt; padding-bottom: 0 !important; }
-      .topbar, #site-footer, .downloads-row { display: none !important; }
+      .topbar, .downloads-row { display: none !important; }
       .doc-view { display: none !important; }
       .doc-view.active { display: block !important; }
       .sheet, .doc-card { max-width: none; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }
@@ -410,7 +437,8 @@
       <div class="downloads-row">
         <a class="dl-btn" href="resume-it-leadership.pdf" download="hector-chavez-resume-it-leadership.pdf">PDF &darr;</a>
         <a class="dl-btn-secondary" href="resume-it-leadership.docx" download="hector-chavez-resume-it-leadership.docx" title="Some older ATS installs parse this more reliably than any PDF">.docx &darr;</a>
-        <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
+        <button class="print-btn" onclick="window.print()">Print<span class="print-btn-long"> / Save as PDF</span></button>
+        <a class="dl-back" href="index.html">&larr; site</a>
       </div>
 
       <div class="sheet">
@@ -573,14 +601,6 @@
 
   </main>
 
-  <footer id="site-footer">
-    <div class="wrap">
-      <div class="row">
-        <div><strong>Hector Chavez</strong></div>
-        <a href="index.html">&larr; asuramaya.com</a>
-      </div>
-    </div>
-  </footer>
 
 </body>
 </html>
