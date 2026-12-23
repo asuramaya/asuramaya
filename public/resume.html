@@ -435,12 +435,10 @@
           <h2>Summary</h2>
           <div class="summary" id="summary">
             <p>
-              I build AI systems end to end: multi-agent orchestration, MCP servers, model-forensics
-              tooling that measures what an LLM actually computes, and the React front-ends that put them
-              in front of people. I orchestrate dozens of coding agents at once, which is how one person
-              ships and maintains this much. Before that I was the only engineer at a
-              <strong>$3 billion</strong> company: every system was mine, and I was the one people
-              escalated to.
+              I build AI products end to end: the agent infrastructure, the model pipelines, and the
+              web apps people use them through. I direct a fleet of coding agents on my own projects and
+              own the architecture, the review, and what ships. Before that I ran all IT and software for a
+              <strong>$3 billion</strong> company and wrote the integrations between its business systems.
             </p>
           </div>
         </section>
@@ -455,8 +453,8 @@
               PyTorch, transformers, OpenAI &amp; Anthropic APIs, embeddings &amp; semantic search, model
               interpretability &amp; evaluation</span></div>
             <div class="skill-row"><span class="k">Web &amp; Backend:</span>
-              <span class="v">React, Vite, Tailwind, TanStack Query, FastAPI, PostgreSQL, Cloudflare
-              Workers &amp; R2, REST API integration</span></div>
+              <span class="v">React, Vite, Tailwind, FastAPI, PostgreSQL, Redis, Cloudflare Workers, D1
+              &amp; R2, WebAssembly, Web Audio, Stripe, REST API integration</span></div>
             <div class="skill-row"><span class="k">Systems &amp; Infra:</span>
               <span class="v">Linux, systemd, eBPF, Xen, Docker, GitHub Actions (CI/CD), FIDO2 release
               signing</span></div>
@@ -468,28 +466,22 @@
           <p class="job-scope" style="margin-top:0;">Software I design, build, and operate in production,
             2020 to present. <a href="https://github.com/asuramaya">github.com/asuramaya</a>.</p>
           <ul class="bullets">
-            <li><strong>osiris.</strong> Coordination and memory infrastructure for a fleet of 20+ AI
-              coding agents. An event-sourced Postgres ledger where every fact records how it was obtained,
-              exposed over MCP, with hybrid retrieval over full-text and embedding similarity.</li>
-            <li><strong>heinrich, chronohorn, decepticons.</strong> A model-forensics instrument measuring
-              what an LLM actually computes, for evaluation and safety research; the multi-GPU experiment
-              platform under it; and the PyPI-published kernel of
-              <span style="white-space: nowrap;">sequence-model</span> primitives that grew out of
-              both.</li>
-            <li><strong>handlingtheloop.</strong> A serverless browser DJ app mixing public YouTube tracks.
-              React and TypeScript front to back. Reverse-engineered a controller's undocumented MIDI
-              protocol, then traced a silent <span style="white-space: nowrap;">hosting-provider</span> IP
-              block dropping the app's own fetches.</li>
-            <li><strong>hector-vector.</strong> A browser-based SVG editor, live and free at
-              hector-vector.com. The desktop build adds an AI
-              <span style="white-space: nowrap;">raster-to-vector</span> pipeline on Real-ESRGAN, plus
-              background removal and offline fonts.</li>
-            <li><strong>monsterhouse.</strong> A real-time livestream clip generator shipped as a SaaS.
-              One focal pipeline follows the hottest stream while cheap monitors trigger focus swaps.
-              Eight ML models share one 8GB GPU.</li>
-            <li><strong>lilguy, neo, kast.</strong> Shipped tools. lilguy is a FastAPI and Cloudflare
-              search engine indexing 8,000+ postings; neo audits what agents like Claude Code leave on a
-              machine; kast unifies AirPlay, Miracast, and Chromecast behind one Linux tile.</li>
+            <li><strong>osiris.</strong> Shared memory and coordination for a fleet of 20+ AI coding
+              agents, exposed over MCP. Every write appends an event to a Postgres ledger and records how
+              the fact was obtained. Search combines full-text and embedding similarity.</li>
+            <li><strong>monsterhouse.</strong> A SaaS that turns livestreams into short vertical clips,
+              billed by the stream minute. A GPU container reads the stream's chat, audio,
+              and video, an LLM judges each moment, and the best ones get rendered. Cloudflare Workers run accounts, storage, and YouTube publishing. A Rust core
+              compiled to WebAssembly renders edits in the browser.</li>
+            <li><strong>handlingtheloop.</strong> A browser DJ app, live at handlingtheloop.com, built in
+              TypeScript on a single Cloudflare Worker. It separates tracks into stems on the listener's
+              own device, syncs shared sessions, and broadcasts live sets.
+              <span style="white-space: nowrap;">Reverse-engineered</span> a controller's undocumented MIDI protocol.</li>
+            <li><strong>heinrich, chronohorn, decepticons.</strong> A forensics instrument measuring what an LLM
+              computes internally, its experiment tracker, and a
+              <span style="white-space: nowrap;">PyPI-published</span> kernel of <span style="white-space: nowrap;">sequence-model</span> primitives.</li>
+            <li><strong>hector-vector, lilguy, kast.</strong> An SVG editor live at hector-vector.com with an AI <span style="white-space: nowrap;">raster-to-vector</span> desktop build; an internship search engine at lilguy.win
+              with 8,000+ postings; a Linux cast panel for AirPlay, Miracast, and Chromecast.</li>
           </ul>
         </section>
 
@@ -503,9 +495,9 @@
               <div class="job-when">Houston, TX &middot; 2023 - 2026</div>
             </div>
             <p class="job-scope">
-              The entire technology function for a construction holding company managing
+              IT, security, and software function for a construction holding company managing
               <strong>$3B+ in active real estate development</strong> across 7 operating subsidiaries and
-              3 offices. No other engineers.
+              3 offices.
             </p>
             <ul class="bullets">
               <li><strong>Wrote the integrations between business systems.</strong> Worked with vendor
