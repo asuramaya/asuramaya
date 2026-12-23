@@ -25,9 +25,8 @@ regenerate.
 Dear [Hiring Manager Name / Hiring Team],
 
 For three years, executives at a $3 billion construction holding company
-came to me first when something broke. Since 2020 I have been building and
-shipping open source software alongside that work, orchestrating dozens of
-coding agents to do it.
+came to me first when something broke. I also build and ship my own software,
+most of it open source, and direct a fleet of coding agents to do it.
 
 At Stewart Holdings Group I owned identity, security, endpoint management,
 networking, and vendor relationships across 1,000+ endpoints for all seven
@@ -42,14 +41,14 @@ and data lifecycle management end to end and auto-triaged most of a
 20-ticket-a-day queue.
 
 Independently, I build and deploy projects that solve real-world problems.
-monsterhouse is a real-time pipeline that watches livestreams and
-auto-detects clip-worthy moments across chat, audio, and vision: eight ML
-models sharing one 8GB GPU, shipped as a SaaS and hardened by runtime
-defenses built from real OOM and render-crash incidents. It is one of
-nearly thirty published projects on github.com/asuramaya, spanning a Xen
-hypervisor written in Rust, a provenance-first entity-graph engine used to
-coordinate agentic development, model-forensics tooling built for LLM
-interpretability, and a family of Linux system daemons.
+monsterhouse is a SaaS that turns livestreams into short clips: a GPU
+container reads the stream's chat, audio, and video, an LLM judges each
+moment, and the best ones are rendered and published to YouTube. It bills by
+the stream minute. osiris is the shared memory my coding agents work from, a
+Postgres ledger that records where every fact came from. The rest of
+github.com/asuramaya, nearly thirty public projects, includes a browser DJ
+app, a Xen virtualization toolkit written in Rust, model-forensics tooling
+for LLM interpretability, and a family of Linux system daemons.
 
 I'd welcome the chance to talk about what you're building and where I'd fit
 into shipping it. Thank you for your time and consideration.

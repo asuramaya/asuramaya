@@ -2598,11 +2598,11 @@
   // security=green, web=violet (see --accent/--accent-cool/--green/--violet).
   var DOMAIN_COLOR = { ml: 'var(--accent)', systems: 'var(--accent-cool)', security: 'var(--green)', web: 'var(--violet)' };
   var SOFTWARE_TIMELINE = [
-    { name: 'chronohorn', when: 'Mar–Jul 2026', domain: 'ml', ongoing: true,
+    { name: 'chronohorn', when: 'Mar–Sep 2026', domain: 'ml', ongoing: true,
       identity: 'A from-scratch ML research platform: experiment tracking, architecture search, and multi-GPU fleet orchestration for a custom recurrent sequence model.' },
-    { name: 'decepticons', when: 'Mar–Jul 2026', domain: 'ml', ongoing: true,
-      identity: 'The generalized, PyPI-published kernel that grew out of conker’s incident. Backend-neutral sequence-model primitives, still maintained today.' },
-    { name: 'heinrich', when: 'Mar–Jul 2026', domain: 'ml', ongoing: true, peak: true,
+    { name: 'decepticons', when: 'Mar–Aug 2026', domain: 'ml', ongoing: true,
+      identity: 'The PyPI-published kernel under chronohorn: backend-neutral sequence-model primitives for memory, gating, routing, and readouts.' },
+    { name: 'heinrich', when: 'Mar–Sep 2026', domain: 'ml', ongoing: true, peak: true,
       identity: 'A model-forensics instrument measuring what an LLM actually computes: residual-stream geometry, attention, activations. Built for both safety research and adversarial backdoor-trigger discovery.',
       hardest: 'Raw model internals are just very-high-dimensional numbers; nothing about them wants to be looked at. Rendering 576 principal components and 48,660 tokens in real time, and making the result beautiful instead of just correct, is the hard part.' },
     { name: 'neo', when: 'Apr–Jun 2026', domain: 'systems',
@@ -2610,38 +2610,42 @@
     { name: 'remix-etherscan-mcp', when: 'Apr–Jun 2026', domain: 'web',
       identity: 'A 119-tool MCP server wrapping Ethereum chain data, a local Solidity workspace, and EVM simulation into one Claude-drivable toolkit.' },
     { name: 'rotten-apple', when: 'May 2026 – present', domain: 'systems', ongoing: true, peak: true,
-      identity: 'A Rust Xen hypervisor toolkit that lifts a bare-metal machine into dom0 and manages guest VMs, aiming at real OS-agnosticism on one machine: macOS and Windows as first-class guests, orchestrated from a single Wayland Linux desktop.',
-      hardest: 'Xen is normally configured by someone who already knows the exact machine underneath it. rotten-apple has to work out the whole hardware picture cold: which cores are efficiency cores, which GPU can be safely handed off, what the disk and boot layout will tolerate, on anything from a laptop to a 64-core server, with no human forming an opinion about the hardware first.' },
+      identity: 'A Rust toolkit, in development, that converts a Linux workstation into a Xen host and manages its guest machines from one console. The goal is any operating system on one machine.',
+      hardest: 'Xen is normally configured by someone who already knows the exact machine underneath it. rotten-apple has to read the hardware cold: which cores are efficiency cores, which GPU can be handed off safely, and what the disk and boot layout will tolerate.' },
     { name: 'ndrchst', when: 'May–Jun 2026', domain: 'systems',
       identity: 'A single-machine Minecraft server control plane with a self-updating desktop launcher, diagnosing and fixing a real Docker networking bug along the way.' },
-    { name: 'hector-vector', when: 'May–Jul 2026', domain: 'web', peak: true, workKey: 'hector-vector',
+    { name: 'hector-vector', when: 'May–Sep 2026', domain: 'web', peak: true, workKey: 'hector-vector',
       identity: 'A full SVG vector editor running entirely in the browser, zero install, no build step, with an optional AI raster-to-vector pipeline folded in.',
       hardest: 'The hard part wasn’t any one algorithm, it was fitting a real vector editor, not a cut-down mobile version, into a browser tab and then into a phone screen without forking the codebase. One editor object drives both: the same boolean ops and stroker underneath, a composable interface on top that gates itself into a toolbar on desktop and a contextual sheet on a touch device.' },
-    { name: 'kast', when: 'May–Jul 2026', domain: 'systems',
+    { name: 'kast', when: 'May–Sep 2026', domain: 'systems',
       identity: 'Glues Linux’s fragmented AirPlay/Miracast/Chromecast stack behind one Quick Settings tile, with FIDO2-hardware-signed releases.' },
     { name: 'osiris', when: 'May 2026 – present', domain: 'systems', ongoing: true, peak: true,
-      identity: 'The shared memory graph this very site’s build sessions ran on: an event-sourced Postgres kernel coordinating a fleet of concurrent AI agents.',
-      hardest: 'Most memory for AI agents is a chat log with a search bar. Osiris is closer to Palantir crossed with Notion: an actual entity ontology, provenance on every fact, composed by conversation instead of hand-built views. The hard part wasn’t the graph, it was keeping that graph blind to which model or coding harness is on the other end of the wire.' },
+      identity: 'Shared memory for a fleet of 20+ AI coding agents, and the graph this site was built with: an event-sourced Postgres ledger, exposed over MCP, that records how every fact was obtained.',
+      hardest: 'Most memory for AI agents is a chat log with a search bar. Osiris is closer to Palantir crossed with Notion: an entity ontology with provenance on every fact. The hard part was keeping that graph blind to which model or coding harness is on the other end of the wire.' },
     { name: 'handlingtheloop', when: 'Jun 2026 – present', domain: 'web', ongoing: true, peak: true, workKey: 'handlingtheloop',
-      identity: 'A serverless, browser-based DJ app (two decks, real-time effects, beat sync) that streams and mixes YouTube tracks through one Cloudflare Worker.',
-      hardest: 'Two adversarial reverse-engineering problems, solved with nothing but a MIDI monitor and packet traces: a Pioneer DJ controller’s undocumented protocol (the community’s own reference map was wrong), and YouTube bot-walling an entire cloud provider’s IP range, worked around with a relay on a home router’s residential connection.' },
-    { name: 'phanspeed', when: 'Jun–Jul 2026', domain: 'systems',
+      identity: 'A browser DJ app on a single Cloudflare Worker. It mixes YouTube tracks on two decks, separates them into stems on your own device, syncs shared sessions, and broadcasts live sets.',
+      hardest: 'Two reverse-engineering problems: a Pioneer DJ controller’s undocumented MIDI protocol, where the community’s own reference map was wrong, and YouTube’s changing playback rules, which break extraction from a cloud provider without warning. A relay on a home connection is the fallback.' },
+    { name: 'phanspeed', when: 'Jun–Sep 2026', domain: 'systems',
       identity: 'Governs a Dell laptop’s thermal and power behavior since the firmware blocks direct fan control. Along the way, it reverse-engineered a real EC firmware bug.' },
-    { name: 'monsterhouse', when: 'Jun–Jul 2026', domain: 'ml', peak: true, workKey: 'monsterhouse',
-      identity: 'A real-time pipeline that watches livestreams, auto-detects clip-worthy moments across chat, audio, and vision, and renders short-form clips. Shipped as a small SaaS.',
-      hardest: 'Eight ML models share one 8GB GPU: Whisper, PANNs, SigLIP, OWLv2, OCR, face and speaker ID, a 7B tagger, none of them ever swap-reloading, all of them idle until a live stream’s chat spikes, a face appears, or the audio gets loud enough to open a hot window. Hardened by runtime defenses built from real OOM and render-crash incidents, not designed in advance.' },
-    { name: 'coldspot', when: 'Jun–Jul 2026', domain: 'systems',
+    { name: 'monsterhouse', when: 'Jun 2026 – present', domain: 'ml', peak: true, workKey: 'monsterhouse',
+      identity: 'A SaaS that turns livestreams into short vertical clips, billed by the stream minute. A GPU container reads the stream’s chat, audio, and video, an LLM judges each moment, and the best ones get rendered and published.',
+      hardest: 'It began as eight ML models sharing one 8GB GPU. Now every booked stream gets its own container, and a clip has to look the same wherever it is rendered. One edit document drives both the server render and a Rust compositor running in the browser editor.' },
+    { name: 'coldspot', when: 'Jun–Sep 2026', domain: 'systems',
       identity: 'A network daemon with custom eBPF programs doing per-app bandwidth attribution and in-kernel policy enforcement in a single pass.' },
-    { name: 'gestalt', when: 'Jul 2026', domain: 'web',
+    { name: 'gestalt', when: 'Jul–Sep 2026', domain: 'web',
       identity: 'A hands-free head-pointer for Linux. Head movement drives the cursor, a pinch clicks, and the whole stack is built on HCI literature (1€ filter, DynaSpot, Steady-Clicks), not guesswork.' },
-    { name: 'ByeByte', when: 'Jul 2026', domain: 'systems',
+    { name: 'ByeByte', when: 'Jul–Sep 2026', domain: 'systems',
       identity: 'A disk-space daemon doing btrfs-aware, quota-aware forensics, built after a real incident where df reported 11% used on a fully exhausted quota.' },
-    { name: 'RAMstein', when: 'Jul 2026', domain: 'systems',
+    { name: 'RAMstein', when: 'Jul–Sep 2026', domain: 'systems',
       identity: 'Turns /proc and kernel pressure data into a live ETA-to-OOM countdown, with a remediation layer that structurally can’t self-destruct.' },
-    { name: 'mudra', when: 'Jul 2026', domain: 'security',
-      identity: 'A single-day tool for cryptographically sealing release artifacts across a fleet of repos via FIDO2 hardware keys. Nothing is stored; everything is derived live.' },
-    { name: 'sutra', when: 'Jul 2026', domain: 'systems',
-      identity: 'The shared substrate four independent daemons converged into once the same hardened pattern proved out four times over.' }
+    { name: 'mudra', when: 'Jul–Sep 2026', domain: 'security',
+      identity: 'A signing desk for release artifacts across a family of repos, using FIDO2 hardware keys. It never holds key material.' },
+    { name: 'sutra', when: 'Jul–Sep 2026', domain: 'systems',
+      identity: 'The shared substrate four independent daemons converged into once the same hardened pattern proved out four times over.' },
+    { name: 'stopslop', when: 'Aug–Sep 2026', domain: 'ml',
+      identity: 'A text gate for Claude Code that checks prose as it is written, plus a harness that measures whether any of it works. On 30 prompts, the gate and a skill file together cut AI-writing tells from 107 to 13.' },
+    { name: 'lilguy', when: 'Aug–Oct 2026', domain: 'web', url: 'https://lilguy.win',
+      identity: 'An internship search engine indexing 8,000+ postings from 1,000+ employers. A crawler reads the hiring systems directly; the site itself is static files on Cloudflare.' }
   ];
 
   function renderProjRail() {
@@ -2653,7 +2657,8 @@
     // without cross-referencing a color key elsewhere on the page.
     rail.innerHTML = SOFTWARE_TIMELINE.map(function(p) {
       var dot = DOMAIN_COLOR[p.domain] || 'var(--fg-mute)';
-      var nameHtml = (p.workKey ? '<a href="#work=' + escape(p.workKey) + '">' + escape(p.name) + '</a>' : escape(p.name));
+      var nameHtml = (p.workKey ? '<a href="#work=' + escape(p.workKey) + '">' + escape(p.name) + '</a>'
+        : p.url ? '<a href="' + escape(p.url) + '" target="_blank" rel="noopener">' + escape(p.name) + '</a>' : escape(p.name));
       var domainLabel = '<span class="proj-domain-label">' + escape(p.domain) + '</span>';
       if (p.peak) {
         return '<div class="proj-node" style="--dot:' + dot + '">'
@@ -2672,7 +2677,7 @@
       return '<div class="proj-node" style="--dot:' + dot + '">'
         +   domainLabel
         +   '<details open>'
-        +     '<summary><span class="proj-name">' + escape(p.name) + '</span><span class="proj-when">' + escape(p.when) + '</span></summary>'
+        +     '<summary><span class="proj-name">' + nameHtml + '</span><span class="proj-when">' + escape(p.when) + '</span></summary>'
         +     '<p>' + escape(p.identity) + '</p>'
         +   '</details>'
         + '</div>';
